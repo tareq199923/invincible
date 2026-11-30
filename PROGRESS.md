@@ -5,6 +5,45 @@
 
 ## Current State
 
+- F39 (ablation switches for the five optional live-loop heuristics) is
+  committed on branch `harness-rule-switches` as `47aa508` (not pushed,
+  not merged; branched from local `main` at `b5d1cad`, which includes
+  F38; clean-state 5/5: build, tests, feature-list state, no artifacts,
+  PROGRESS.md updated). New pure registry
+  `core/harness_rules.py` (`RULES`, `rule_ids()`, `get_rule()`; unknown
+  ids raise `KeyError`) names five default-on switches:
+  `repeat_guard`/`INVINCIBLE_RULE_REPEAT_GUARD`,
+  `look_guard`/`INVINCIBLE_RULE_LOOK_GUARD`,
+  `explore`/`INVINCIBLE_RULE_EXPLORE`,
+  `fanout`/`INVINCIBLE_RULE_FANOUT`, and
+  `parallel_reads`/`INVINCIBLE_RULE_PARALLEL_READS`.
+  `Settings.harness_rule_enabled(rule_id)` reads each variable live via
+  `_env_flag` (unset/garbage = ON; `0`/`false`/`off` case-insensitive =
+  OFF). `run_agent_turn` reads all five once per turn into `rule_on` and
+  gates only the trigger/effect of each rule; OFF skips that rule alone
+  and the loop's iteration cap, approvals, policy gate, denylists,
+  ownership checks, argument validation, and per-mode tool sets stay
+  unswitchable. Each firing emits exactly one metadata-only INFO line,
+  `harness_rule_fired rule=<id> mode=<plan|manual|auto> iteration=<n>
+  <counter>` (counters: `repeat_count`, `identical_look_count`,
+  `explore_reads`, `fanout_reads` + `fanout_planes`, `read_batch`); no
+  tool names, args, paths, commands, or results. With no env vars set,
+  the 15 golden SSE traces pass unchanged; with all five set to `1`
+  they also pass. New `tests/test_harness_rules.py` (25): parsing
+  (unset/garbage/off variants), unknown id, per-rule OFF, all-off
+  iteration-cap termination, a 20-turn isolation matrix (each rule OFF
+  leaves the other four firing), exact firing logs, and a docs-drift
+  check against `docs/CONFIGURATION.md`. Mutation checks (each reverted
+  with `git checkout -- invincible/`, tree clean after every one):
+  repeat gate always-ON → `test_repeat_guard_off_keeps_tools_after_three_identical_calls`
+  failed; look gate always-ON → `test_look_guard_off_keeps_loop_open`
+  failed; explore gate always-ON → `test_explore_off_never_calls_run_explore`
+  failed; fan-out gate always-ON → `test_fanout_off_never_calls_run_fanout`
+  failed; parallel gate always-ON → `test_parallel_reads_off_runs_sequentially`
+  failed. Verification: new suite 25 passed three consecutive runs
+  (~4.7s each); `ruff check .` clean; `python -m json.tool
+  feature_list.json` valid; full suite 2341 passed / 11 skipped / 1
+  deselected (412.45s) — the 2316 baseline plus the 25 new tests.
 - F38 (golden SSE characterization traces) is committed on branch
   `golden-sse-traces` as `627ce20` (not pushed, not merged; clean-state
   5/5: build, tests, feature-list state, no artifacts, PROGRESS.md
@@ -1181,14 +1220,18 @@
    accuracy is committed/pushed. F37 Step 5 (restart-safe task records,
    Option A) is committed/pushed as `bb170ae` (2301 passed / 11 skipped;
    slow wheel test passed; ruff clean; clean-state 5/5).
-   F38 golden SSE traces are committed on `golden-sse-traces` as
-   `627ce20` (15 passed 3/3; full suite 2316 passed / 11 skipped;
-   ruff clean; clean-state 5/5), not pushed or merged.
-   **Next concrete action:** review and land `golden-sse-traces`, then
-   refactor the live agent loop (shared execution core, context masking,
-   argument repair, one merged loop guard) in small slices, running
-   `pytest tests/test_sse_golden.py` before and after each slice so any
-   browser-facing drift fails loudly.
+   F38 golden SSE traces were fast-forwarded into local `main`
+   (`b5d1cad`, 15/15 untouched), and F39 ablation switches are committed
+   on `harness-rule-switches` as `47aa508` (25 new tests 3/3; golden
+   15/15 with no env and with all five switches `1`; five gate mutations
+   each caught; full suite 2341 passed / 11 skipped; ruff clean;
+   clean-state 5/5), not pushed or merged.
+   **Next concrete action:** review and land `harness-rule-switches`,
+   then use the switches for a labelled eval ablation
+   (`INVINCIBLE_RULE_*=0` vs unset, one rule at a time) before the live
+   agent-loop refactor (shared execution core, context masking, argument
+   repair, one merged loop guard), running `pytest tests/test_sse_golden.py`
+   before and after each slice so any browser-facing drift fails loudly.
    0.5.x holdouts are reached by the README/docs "No such command
    'connect'" callout until they upgrade once; from 0.6.1 on, the passive
    notice takes over.

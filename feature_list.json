@@ -408,7 +408,7 @@
   {
     "behavior": "the live agent loop exposes five independent, default-on ablation switches (repeat_guard, look_guard, explore, fanout, parallel_reads) read once per turn through the settings surface; OFF skips only that rule's trigger/effect, ON is byte-for-byte today's behaviour, and each firing emits one metadata-only INFO log with rule id, mode, iteration and the rule counter; the iteration cap, approvals, policy gates and tool sets stay unswitchable; the 15 golden SSE traces pass unchanged with no env vars and with all five set to 1",
     "id": "F39",
-    "state": "active",
+    "state": "passing",
     "title": "Ablation switches for the five optional live-loop heuristics",
     "verification": "python -m json.tool feature_list.json && ruff check . && pytest tests/test_harness_rules.py tests/test_sse_golden.py"
   }
