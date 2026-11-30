@@ -1,0 +1,102 @@
+{
+  "events": [
+    [
+      "tool_call",
+      {
+        "call_id": "c1",
+        "name": "read_file",
+        "summary": "Read f1.txt"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c1",
+        "name": "read_file",
+        "ok": true,
+        "preview": "{\"status\": \"read\", \"path\": \"f1.txt\", \"content\": \"f1.txt\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c2",
+        "name": "read_file",
+        "summary": "Read f2.txt"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c2",
+        "name": "read_file",
+        "ok": true,
+        "preview": "{\"status\": \"read\", \"path\": \"f2.txt\", \"content\": \"f2.txt\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c3",
+        "name": "read_file",
+        "summary": "Read f3.txt"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c3",
+        "name": "read_file",
+        "ok": true,
+        "preview": "{\"status\": \"read\", \"path\": \"f3.txt\", \"content\": \"f3.txt\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c4",
+        "name": "read_file",
+        "summary": "Read f4.txt"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c4",
+        "name": "read_file",
+        "ok": true,
+        "preview": "{\"status\": \"read\", \"path\": \"f4.txt\", \"content\": \"f4.txt\"}"
+      }
+    ],
+    [
+      "token",
+      {
+        "text": "found it"
+      }
+    ],
+    [
+      "done",
+      {
+        "provider": "Web1",
+        "model": "w1-model",
+        "attempts": 1,
+        "mode": "plan",
+        "tools_used": 4,
+        "target": null,
+        "explorer_calls": 2,
+        "fanout_calls": 0,
+        "execution": "local",
+        "bubble_html": "<p>found it</p>\n"
+      }
+    ]
+  ],
+  "request_injections": [
+    null,
+    null,
+    null,
+    null,
+    [
+      "Explorer findings (read-only search):\nfound the thing"
+    ]
+  ]
+}

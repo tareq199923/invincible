@@ -1,0 +1,34 @@
+{
+  "events": [
+    [
+      "tool_result",
+      {
+        "call_id": "c1",
+        "name": "read_file",
+        "ok": false,
+        "preview": "{\"status\": \"error\", \"error\": \"Tool arguments for 'read_file' were not valid JSON. Expected arguments for read_file: {path, offset, limit}; required: path.\"}"
+      }
+    ],
+    [
+      "token",
+      {
+        "text": "noted"
+      }
+    ],
+    [
+      "done",
+      {
+        "provider": "Web1",
+        "model": "w1-model",
+        "attempts": 1,
+        "mode": "plan",
+        "tools_used": 1,
+        "target": null,
+        "explorer_calls": 0,
+        "fanout_calls": 0,
+        "execution": "local",
+        "bubble_html": "<p>noted</p>\n"
+      }
+    ]
+  ]
+}

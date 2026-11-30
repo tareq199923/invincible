@@ -1,0 +1,59 @@
+{
+  "events": [
+    [
+      "tool_call",
+      {
+        "call_id": "c1",
+        "name": "read_file",
+        "summary": "Read one.txt"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c2",
+        "name": "read_file",
+        "summary": "Read two.txt"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c1",
+        "name": "read_file",
+        "ok": true,
+        "preview": "{\"status\": \"read\", \"path\": \"one.txt\", \"content\": \"one.txt\"}"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c2",
+        "name": "read_file",
+        "ok": true,
+        "preview": "{\"status\": \"read\", \"path\": \"two.txt\", \"content\": \"two.txt\"}"
+      }
+    ],
+    [
+      "token",
+      {
+        "text": "read both"
+      }
+    ],
+    [
+      "done",
+      {
+        "provider": "Web1",
+        "model": "w1-model",
+        "attempts": 1,
+        "mode": "plan",
+        "tools_used": 2,
+        "target": null,
+        "explorer_calls": 0,
+        "fanout_calls": 0,
+        "execution": "local",
+        "bubble_html": "<p>read both</p>\n"
+      }
+    ]
+  ]
+}

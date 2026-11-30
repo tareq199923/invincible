@@ -1,0 +1,28 @@
+{
+  "events": [
+    [
+      "tool_call",
+      {
+        "call_id": "c1",
+        "name": "read_file",
+        "summary": "Read a.txt"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c1",
+        "name": "read_file",
+        "ok": true,
+        "preview": "{\"status\": \"read\", \"path\": \"a.txt\", \"content\": \"hello\"}"
+      }
+    ],
+    [
+      "error",
+      {
+        "message": "All providers failed or are in cooldown.",
+        "status": 503
+      }
+    ]
+  ]
+}

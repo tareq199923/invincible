@@ -1,0 +1,144 @@
+{
+  "events": [
+    [
+      "tool_call",
+      {
+        "call_id": "c1",
+        "name": "read_file",
+        "summary": "Read loop.txt"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c1",
+        "name": "read_file",
+        "ok": true,
+        "preview": "{\"status\": \"read\", \"path\": \"loop.txt\", \"content\": \"same\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c1",
+        "name": "read_file",
+        "summary": "Read loop.txt"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c1",
+        "name": "read_file",
+        "ok": true,
+        "preview": "{\"status\": \"read\", \"path\": \"loop.txt\", \"content\": \"same\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c1",
+        "name": "read_file",
+        "summary": "Read loop.txt"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c1",
+        "name": "read_file",
+        "ok": true,
+        "preview": "{\"status\": \"read\", \"path\": \"loop.txt\", \"content\": \"same\"}"
+      }
+    ],
+    [
+      "token",
+      {
+        "text": "giving up with what I have"
+      }
+    ],
+    [
+      "done",
+      {
+        "provider": "Web1",
+        "model": "w1-model",
+        "attempts": 1,
+        "mode": "plan",
+        "tools_used": 3,
+        "target": null,
+        "explorer_calls": 0,
+        "fanout_calls": 0,
+        "execution": "local",
+        "bubble_html": "<p>giving up with what I have</p>\n"
+      }
+    ]
+  ],
+  "request_tool_names": [
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "memory_search",
+      "memory_list",
+      "project_list",
+      "task_state_get",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "memory_search",
+      "memory_list",
+      "project_list",
+      "task_state_get",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "memory_search",
+      "memory_list",
+      "project_list",
+      "task_state_get",
+      "todo"
+    ],
+    null
+  ],
+  "request_injections": [
+    null,
+    null,
+    null,
+    [
+      "Same tool call repeated (read_file) - answer the user now with what you have, no more tool calls."
+    ]
+  ]
+}

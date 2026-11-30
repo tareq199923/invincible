@@ -1,0 +1,138 @@
+{
+  "events": [
+    [
+      "tool_call",
+      {
+        "call_id": "c1",
+        "name": "read_file",
+        "summary": "Read a.txt"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c1",
+        "name": "read_file",
+        "ok": true,
+        "preview": "{\"status\": \"read\", \"path\": \"a.txt\", \"content\": \"a.txt\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c2",
+        "name": "memory_list",
+        "summary": "List memories"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c2",
+        "name": "memory_list",
+        "ok": true,
+        "preview": "{\"memories\": [], \"count\": 0}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c3",
+        "name": "read_file",
+        "summary": "Read b.txt"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c3",
+        "name": "read_file",
+        "ok": true,
+        "preview": "{\"status\": \"read\", \"path\": \"b.txt\", \"content\": \"b.txt\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c4",
+        "name": "memory_list",
+        "summary": "List memories"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c4",
+        "name": "memory_list",
+        "ok": true,
+        "preview": "{\"memories\": [], \"count\": 0}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c5",
+        "name": "read_file",
+        "summary": "Read c.txt"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c5",
+        "name": "read_file",
+        "ok": true,
+        "preview": "{\"status\": \"read\", \"path\": \"c.txt\", \"content\": \"c.txt\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c6",
+        "name": "memory_list",
+        "summary": "List memories"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c6",
+        "name": "memory_list",
+        "ok": true,
+        "preview": "{\"memories\": [], \"count\": 0}"
+      }
+    ],
+    [
+      "token",
+      {
+        "text": "merged answer"
+      }
+    ],
+    [
+      "done",
+      {
+        "provider": "Web1",
+        "model": "w1-model",
+        "attempts": 1,
+        "mode": "plan",
+        "tools_used": 6,
+        "target": null,
+        "explorer_calls": 0,
+        "fanout_calls": 3,
+        "execution": "local",
+        "bubble_html": "<p>merged answer</p>\n"
+      }
+    ]
+  ],
+  "request_injections": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    [
+      "Supervisor findings (read-only fan-out):\nmerged finding"
+    ]
+  ]
+}

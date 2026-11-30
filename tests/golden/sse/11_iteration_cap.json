@@ -1,0 +1,1359 @@
+{
+  "events": [
+    [
+      "tool_call",
+      {
+        "call_id": "c0",
+        "name": "execute_bash",
+        "summary": "Run: echo step-0"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c0",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-0\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c1",
+        "name": "execute_bash",
+        "summary": "Run: echo step-1"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c1",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-1\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c2",
+        "name": "execute_bash",
+        "summary": "Run: echo step-2"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c2",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-2\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c3",
+        "name": "execute_bash",
+        "summary": "Run: echo step-3"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c3",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-3\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c4",
+        "name": "execute_bash",
+        "summary": "Run: echo step-4"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c4",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-4\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c5",
+        "name": "execute_bash",
+        "summary": "Run: echo step-5"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c5",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-5\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c6",
+        "name": "execute_bash",
+        "summary": "Run: echo step-6"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c6",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-6\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c7",
+        "name": "execute_bash",
+        "summary": "Run: echo step-7"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c7",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-7\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c8",
+        "name": "execute_bash",
+        "summary": "Run: echo step-8"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c8",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-8\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c9",
+        "name": "execute_bash",
+        "summary": "Run: echo step-9"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c9",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-9\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c10",
+        "name": "execute_bash",
+        "summary": "Run: echo step-10"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c10",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-10\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c11",
+        "name": "execute_bash",
+        "summary": "Run: echo step-11"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c11",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-11\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c12",
+        "name": "execute_bash",
+        "summary": "Run: echo step-12"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c12",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-12\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c13",
+        "name": "execute_bash",
+        "summary": "Run: echo step-13"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c13",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-13\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c14",
+        "name": "execute_bash",
+        "summary": "Run: echo step-14"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c14",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-14\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c15",
+        "name": "execute_bash",
+        "summary": "Run: echo step-15"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c15",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-15\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c16",
+        "name": "execute_bash",
+        "summary": "Run: echo step-16"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c16",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-16\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c17",
+        "name": "execute_bash",
+        "summary": "Run: echo step-17"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c17",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-17\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c18",
+        "name": "execute_bash",
+        "summary": "Run: echo step-18"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c18",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-18\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c19",
+        "name": "execute_bash",
+        "summary": "Run: echo step-19"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c19",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-19\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c20",
+        "name": "execute_bash",
+        "summary": "Run: echo step-20"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c20",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-20\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c21",
+        "name": "execute_bash",
+        "summary": "Run: echo step-21"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c21",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-21\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c22",
+        "name": "execute_bash",
+        "summary": "Run: echo step-22"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c22",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-22\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c23",
+        "name": "execute_bash",
+        "summary": "Run: echo step-23"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c23",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-23\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c24",
+        "name": "execute_bash",
+        "summary": "Run: echo step-24"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c24",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-24\"}"
+      }
+    ],
+    [
+      "tool_call",
+      {
+        "call_id": "c25",
+        "name": "execute_bash",
+        "summary": "Run: echo step-25"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c25",
+        "name": "execute_bash",
+        "ok": true,
+        "preview": "{\"status\": \"ok\", \"output\": \"step-25\"}"
+      }
+    ],
+    [
+      "token",
+      {
+        "text": "out of budget"
+      }
+    ],
+    [
+      "done",
+      {
+        "provider": "Web1",
+        "model": "w1-model",
+        "attempts": 1,
+        "mode": "auto",
+        "tools_used": 26,
+        "target": null,
+        "explorer_calls": 0,
+        "fanout_calls": 0,
+        "execution": "local",
+        "bubble_html": "<p>out of budget</p>\n"
+      }
+    ]
+  ],
+  "request_tool_names": [
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    [
+      "read_file",
+      "list_dir",
+      "find_files",
+      "code_search",
+      "git_status",
+      "git_diff",
+      "git_log",
+      "process_list",
+      "execute_bash",
+      "write_file",
+      "edit_file",
+      "screenshot",
+      "web_fetch",
+      "web_research",
+      "look_at_screen",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "drag",
+      "open_app",
+      "open_url",
+      "memory_save",
+      "memory_search",
+      "memory_list",
+      "project_create",
+      "project_list",
+      "task_state_set",
+      "task_state_get",
+      "checkpoint_create",
+      "todo"
+    ],
+    null
+  ],
+  "request_injections": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    [
+      "Tool budget exhausted - answer the user now with what you have, no more tool calls."
+    ]
+  ]
+}

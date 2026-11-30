@@ -1,0 +1,52 @@
+{
+  "events": [
+    [
+      "tool_call",
+      {
+        "call_id": "c1",
+        "name": "execute_bash",
+        "summary": "Run: echo nope"
+      }
+    ],
+    [
+      "approval",
+      {
+        "token": "<approval-token>",
+        "call_id": "c1",
+        "action": "execute_bash",
+        "summary": "Run: echo nope",
+        "detail": "echo nope"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c1",
+        "name": "execute_bash",
+        "ok": false,
+        "preview": "{\"status\": \"declined\"}"
+      }
+    ],
+    [
+      "token",
+      {
+        "text": "skipped it"
+      }
+    ],
+    [
+      "done",
+      {
+        "provider": "Web1",
+        "model": "w1-model",
+        "attempts": 1,
+        "mode": "manual",
+        "tools_used": 1,
+        "target": null,
+        "explorer_calls": 0,
+        "fanout_calls": 0,
+        "execution": "local",
+        "bubble_html": "<p>skipped it</p>\n"
+      }
+    ]
+  ]
+}

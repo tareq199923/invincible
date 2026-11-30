@@ -1,0 +1,52 @@
+{
+  "events": [
+    [
+      "tool_call",
+      {
+        "call_id": "c1",
+        "name": "write_file",
+        "summary": "Write x.txt (5 bytes)"
+      }
+    ],
+    [
+      "approval",
+      {
+        "token": "<approval-token>",
+        "call_id": "c1",
+        "action": "write_file",
+        "summary": "Write x.txt (5 bytes)",
+        "detail": "x.txt\n---\nhello"
+      }
+    ],
+    [
+      "tool_result",
+      {
+        "call_id": "c1",
+        "name": "write_file",
+        "ok": true,
+        "preview": "{\"status\": \"written\", \"path\": \"x.txt\", \"bytes\": 5}"
+      }
+    ],
+    [
+      "token",
+      {
+        "text": "wrote it"
+      }
+    ],
+    [
+      "done",
+      {
+        "provider": "Web1",
+        "model": "w1-model",
+        "attempts": 1,
+        "mode": "manual",
+        "tools_used": 1,
+        "target": null,
+        "explorer_calls": 0,
+        "fanout_calls": 0,
+        "execution": "local",
+        "bubble_html": "<p>wrote it</p>\n"
+      }
+    ]
+  ]
+}

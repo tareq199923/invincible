@@ -1,0 +1,25 @@
+{
+  "events": [
+    [
+      "token",
+      {
+        "text": "final answer"
+      }
+    ],
+    [
+      "done",
+      {
+        "provider": "Web1",
+        "model": "w1-model",
+        "attempts": 1,
+        "mode": "plan",
+        "tools_used": 0,
+        "target": null,
+        "explorer_calls": 0,
+        "fanout_calls": 0,
+        "execution": "local",
+        "bubble_html": "<p>final answer</p>\n"
+      }
+    ]
+  ]
+}
