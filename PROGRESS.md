@@ -5,6 +5,29 @@
 
 ## Current State
 
+- F38 (golden SSE characterization traces) is committed on branch
+  `golden-sse-traces` as `627ce20` (not pushed, not merged; clean-state
+  5/5: build, tests, feature-list state, no artifacts, PROGRESS.md
+  updated). New `tests/test_sse_golden.py` + 15 fixtures under
+  `tests/golden/sse/` pin the browser-facing
+  `POST /dashboard/chat/stream` contract before the planned agent-loop
+  refactor: 15 scenarios compare the full normalized event list (names,
+  order, payload keys and stable values), offered tool lists, and
+  loop-injected closing notes. Fixtures were captured ONCE from
+  unmodified code with `UPDATE_GOLDEN=1` (off by default, refuses when
+  `CI` is set); normal runs only compare and print a unified diff.
+  Six one-line production mutations were each caught by the matching
+  scenario: `REPEAT_LIMIT` 3->4, `MAX_TOOL_ITERATIONS` 25->26,
+  `done.execution` key rename, parallel-read branch disabled (event
+  order alone stayed the same, so an event-based concurrency assertion
+  was added, then it failed with `TimeoutError`),
+  `EXPLORE_TRIGGER_CONSECUTIVE_READS` 4->5, and a repeat-guard closing
+  note wording change. Every mutation was reverted with
+  `git checkout -- invincible/`; `git status` showed no production
+  changes. Verification: new suite 15 passed three consecutive runs
+  (~5s each); `ruff check .` clean; full suite 2316 passed / 11
+  skipped / 1 deselected (402.23s), i.e. the prior 2301 baseline plus
+  the 15 new tests.
 - F37 (Step 5 restart-safe background task records) is committed/pushed to
   `main` as `bb170ae` (clean-state 5/5: build, tests, feature-list state,
   no artifacts, PROGRESS.md updated).
@@ -1059,7 +1082,9 @@
 
 ## In Progress
 
-- No `active` entry. F35 (background tasks, Step 4) is `passing` and
+- No `active` entry. F38 (golden SSE characterization traces) is
+  `passing` on branch `golden-sse-traces` (commit `627ce20`), not pushed
+  or merged. F35 (background tasks, Step 4) is `passing` and
   committed/pushed to `main` (`2680979`, plus CI test fixes `d57f720`
   and `0a45f2a`); Steps 1-3 are shipped (`passing`); F36 is `passing`
   and committed/pushed to `main`; F30 stays `planned`.
@@ -1156,6 +1181,14 @@
    accuracy is committed/pushed. F37 Step 5 (restart-safe task records,
    Option A) is committed/pushed as `bb170ae` (2301 passed / 11 skipped;
    slow wheel test passed; ruff clean; clean-state 5/5).
+   F38 golden SSE traces are committed on `golden-sse-traces` as
+   `627ce20` (15 passed 3/3; full suite 2316 passed / 11 skipped;
+   ruff clean; clean-state 5/5), not pushed or merged.
+   **Next concrete action:** review and land `golden-sse-traces`, then
+   refactor the live agent loop (shared execution core, context masking,
+   argument repair, one merged loop guard) in small slices, running
+   `pytest tests/test_sse_golden.py` before and after each slice so any
+   browser-facing drift fails loudly.
    0.5.x holdouts are reached by the README/docs "No such command
    'connect'" callout until they upgrade once; from 0.6.1 on, the passive
    notice takes over.

@@ -397,5 +397,12 @@
     "state": "passing",
     "title": "Background tasks: restart-safe task records (Step 5)",
     "verification": "python -m json.tool feature_list.json && ruff check . && pytest tests/test_background_tasks.py tests/test_background_tasks_ui.py tests/test_dashboard_workflows.py tests/test_migration_background_tasks.py tests/test_task_records.py"
+  },
+  {
+    "behavior": "the browser-facing SSE turn stream is pinned by 15 golden fixtures captured from unmodified production code: every scenario drives POST /dashboard/chat/stream through a scripted fake model and compares the full normalized event list (names, order, payload keys and stable values), offered tool lists, and loop-injected closing notes; UPDATE_GOLDEN=1 is local-only and refuses in CI; six one-line production mutations each fail the matching scenario",
+    "id": "F38",
+    "state": "passing",
+    "title": "Golden SSE characterization traces for the live agent loop",
+    "verification": "python -m json.tool feature_list.json && ruff check . && pytest tests/test_sse_golden.py"
   }
 ]
