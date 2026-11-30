@@ -19,6 +19,8 @@ expected to add explicitly constructed snapshots for DB URL/pool settings.
 """
 import os
 
+from invincible.core.harness_rules import get_rule
+
 # --- Tuning constants owned here so defaults live in one place ------------
 
 # Provider failure cooldown curve (core/provider_health.py): base seconds,
@@ -233,6 +235,16 @@ class Settings:
     def tool_compression_enabled(self) -> bool:
         """Send-time tool-schema compression (default on)."""
         return _env_flag("INVINCIBLE_TOOL_COMPRESSION")
+
+    def harness_rule_enabled(self, rule_id: str) -> bool:
+        """Whether one optional live-loop heuristic is enabled.
+
+        Reads the registry's ``INVINCIBLE_RULE_*`` variable live (unset or
+        any value except ``0``/``false``/``off`` means enabled). Callers
+        read every switch once at the start of a turn. Unknown rule ids
+        raise ``KeyError``.
+        """
+        return _env_flag(get_rule(rule_id).env_var)
 
     def tool_description_max_chars(self) -> int:
         """Cap for tool-level ``function.description`` length."""

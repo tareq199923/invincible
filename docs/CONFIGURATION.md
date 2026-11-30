@@ -28,6 +28,11 @@ See `.env.example`. Loaded via `python-dotenv` in `invincible/main.py`
 | `INVINCIBLE_TOOL_COMPRESSION` | per-request | Send-time **tool-schema** compression: caps tool/property descriptions and strips non-semantic JSON Schema keys (`title`, `examples`, `$schema`, `$id`, `$comment`). Names, `required`, types and enums are never touched; results are memoized per tools payload. **On by default**; set to `0`/`false`/`off` to disable. |
 | `INVINCIBLE_TOOL_DESCRIPTION_MAX_CHARS` | per-request | Tool-level description cap for tool-schema compression (default `512`). |
 | `INVINCIBLE_TOOL_PROPERTY_DESCRIPTION_MAX_CHARS` | per-request | Property-level description cap inside tool `parameters` (default `160`). |
+| `INVINCIBLE_RULE_REPEAT_GUARD` | per-turn | **On by default**: after three identical dispatched calls (`REPEAT_LIMIT`), withhold tools and make one closing no-tools call. Set to `0`/`false`/`off` to disable this rule only. |
+| `INVINCIBLE_RULE_LOOK_GUARD` | per-turn | **On by default**: after three identical `look_at_screen` results (`IDENTICAL_LOOK_LIMIT`), withhold tools and make one closing no-tools call. Set to `0`/`false`/`off` to disable this rule only. |
+| `INVINCIBLE_RULE_EXPLORE` | per-turn | **On by default**: after the consecutive-read threshold, hand the search spiral to the explore sub-agent and inject its summary. Set to `0`/`false`/`off` to disable this rule only. |
+| `INVINCIBLE_RULE_FANOUT` | per-turn | **On by default**: multi-plane read breadth hands off to the fan-out sub-agents and injects their merged findings. Set to `0`/`false`/`off` to disable this rule only. |
+| `INVINCIBLE_RULE_PARALLEL_READS` | per-turn | **On by default**: all-read-only multi-call turns run up to `READ_BATCH_CONCURRENCY` at once. Set to `0`/`false`/`off` to run them sequentially instead. |
 | `INVINCIBLE_RELAY` | per-request | **Context relay**: when non-system history exceeds `INVINCIBLE_RELAY_THRESHOLD_TOKENS`, all but the newest `INVINCIBLE_RELAY_KEEP_TURNS` turns are replaced by one synthetic system digest (per turn: user text, tools invoked, elided-result counts). System messages — the client's prompt and memory/continuity injections — are never digested. Send-time only; stored history stays verbatim. **On by default**; set to `0`/`false`/`off` to disable. |
 | `INVINCIBLE_RELAY_THRESHOLD_TOKENS` | per-request | Estimated-token floor above which the relay engages (default `12000`). |
 | `INVINCIBLE_RELAY_KEEP_TURNS` | per-request | Newest turns the relay always leaves verbatim (default `3`). |
@@ -48,6 +53,30 @@ See `.env.example`. Loaded via `python-dotenv` in `invincible/main.py`
 | `INVINCIBLE_HANDOFF` | agent transport (B2 phone→PC handoff) | **On by default**: `POST /agent/handoff` relays a fire-and-forget task from the caller's phone to their own paired PC (WS-first, poll fallback). Set to `0`/`false`/`off` to refuse handoffs fail-closed (503, nothing queued). Kill-switch only — no tool-registry or routing changes. |
 | `INVINCIBLE_VOICE` | in-app voice (B3 mic PTT + spoken Bmax) | **On by default**: the voice transcribe/synthesize/token surfaces run server-side against the caller's own BYOK credentials (`/v1/audio/*` + `/v1/voice/token` in the `inv_` realm, `/dashboard/voice/*` in the session-cookie realm). Set to `0`/`false`/`off` to refuse every voice route fail-closed (503, text chat unchanged). Per-user `voice` override on the Settings page follows this default. Kill-switch only — no tool-registry or routing changes. |
 | `INVINCIBLE_NO_UPDATE_CHECK` | CLI (`login`, `connect`, `doctor`) | Any truthy value (`1`/`true`/`yes`/`on`) disables the once-per-day PyPI update notice. `invincible update` itself always works. The check sends nothing but the GET to `https://pypi.org/pypi/invincible-ai/json`; it is skipped automatically in CI, non-TTY sessions, editable checkouts, and container images. |
+
+### Harness rule switches
+
+The five optional heuristics in the live agent loop are ablation switches,
+**on by default**. Each is read once per turn (restart the server after
+changing it), and `0`/`false`/`off` (case-insensitive) disables only that
+rule; unset, `1`, or any other value keeps it enabled. Every firing emits
+one INFO log line, metadata only:
+
+`harness_rule_fired rule=<id> mode=<plan|manual|auto> iteration=<n> <counter>`
+
+The counters are `repeat_count`, `identical_look_count`, `explore_reads`,
+`fanout_reads` (plus `fanout_planes`), and `read_batch`.
+
+These boundaries are deliberately **not** switchable: `MAX_TOOL_ITERATIONS`
+and the closing no-tools call (termination/resource bound), the policy gate
+and denylists (safety), approvals (consent), ownership checks (security),
+argument validation (safety), and the per-mode tool sets (capability). A
+switch for any of them would be a risk, not an experiment.
+
+Ablation recipe: restart the server with the chosen variable set to `0`,
+run the eval with a distinct `--label`, then `compare` that run against the
+baseline file. Repeat with the variable set to `1` (or unset) for the
+control.
 
 The secrets are **independent**: a leaked `/mcp` URL alone is not enough to
 reach tool execution (a live OAuth bearer token is required as well), and

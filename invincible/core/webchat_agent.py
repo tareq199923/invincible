@@ -42,6 +42,7 @@ from invincible.compat.common import upstream_error_detail
 from invincible.core import (
     harness_explore,
     harness_fanout,
+    harness_rules,
     harness_tools,
     tool_executor,
 )
@@ -53,7 +54,7 @@ from invincible.core.router import (
     NoCredentialsConfiguredError,
     UpstreamClientError,
 )
-from invincible.core.settings import AGENT_JOB_GRACE_SECONDS
+from invincible.core.settings import AGENT_JOB_GRACE_SECONDS, settings
 from invincible.core.tool_dispatch import (
     result_ok as _result_ok,
 )
@@ -80,6 +81,20 @@ from invincible.core.tool_dispatch import (
 )
 
 logger = logging.getLogger("invincible.webchat.agent")
+
+
+def _log_rule_fired(rule_id: str, mode: str, iteration: int, **counters) -> None:
+    """One metadata-only INFO line when an ablation rule fires.
+
+    Counters are turn-local integers only; tool names, arguments, paths,
+    commands and results must never reach this helper.
+    """
+    fields = " ".join(f"{key}={value}" for key, value in counters.items())
+    logger.info(
+        "harness_rule_fired rule=%s mode=%s iteration=%s %s",
+        rule_id, mode, iteration, fields,
+    )
+
 
 WEBCHAT_MODES = ("plan", "manual", "auto")
 DEFAULT_MODE = "manual"
@@ -936,6 +951,10 @@ async def run_agent_turn(
         return 503, {"error": {"message": "gateway error",
                                "type": "gateway_error"}}
 
+    rule_on = {
+        rule.id: settings.harness_rule_enabled(rule.id)
+        for rule in harness_rules.RULES
+    }
     iteration = 0
     # Step 7 stuck-loop state: trailing dispatched-call key, its run
     # length, and the trip flag. Turn-local: a text answer ends the turn,
@@ -1067,7 +1086,11 @@ async def run_agent_turn(
                 )
             )
             outcomes = []
-            if parallel_reads:
+            if rule_on["parallel_reads"] and parallel_reads:
+                _log_rule_fired(
+                    "parallel_reads", mode, iteration,
+                    read_batch=len(parsed_calls),
+                )
                 semaphore = asyncio.Semaphore(READ_BATCH_CONCURRENCY)
                 for item in parsed_calls:
                     yield "tool_call", {
@@ -1186,9 +1209,14 @@ async def run_agent_turn(
                     repeat_count += 1
                 else:
                     repeat_key, repeat_count = key, 1
-                if repeat_count >= REPEAT_LIMIT:
+                if (rule_on["repeat_guard"]
+                        and repeat_count >= REPEAT_LIMIT):
                     repeat_tripped = True
                     repeat_name = fname
+                    _log_rule_fired(
+                        "repeat_guard", mode, iteration,
+                        repeat_count=repeat_count,
+                    )
                 if fname == "look_at_screen":
                     look_key = _look_result_key(result_doc)
                     if look_key is None:
@@ -1198,10 +1226,15 @@ async def run_agent_turn(
                     else:
                         last_look_key = look_key
                         identical_look_count = 1
-                    if identical_look_count >= IDENTICAL_LOOK_LIMIT:
+                    if (rule_on["look_guard"]
+                            and identical_look_count >= IDENTICAL_LOOK_LIMIT):
                         repeat_tripped = True
                         repeat_name = (
                             "look_at_screen (unchanged screen)")
+                        _log_rule_fired(
+                            "look_guard", mode, iteration,
+                            identical_look_count=identical_look_count,
+                        )
                 tool_message = {
                     "role": "tool",
                     "tool_call_id": call_id,
@@ -1226,13 +1259,18 @@ async def run_agent_turn(
                 if image is not None:
                     event["image"] = image
                 yield "tool_result", event
-            if (not delegated
+            if (rule_on["explore"]
+                    and not delegated
                     and explore_reads >= EXPLORE_TRIGGER_CONSECUTIVE_READS):
                 # Hand the search spiral to the explore sub-agent (once
                 # per turn): its summary lands in context as one system
                 # message and the main loop continues. Any explorer
                 # failure degrades to main-loop-does-it-itself - the
                 # turn never aborts here.
+                _log_rule_fired(
+                    "explore", mode, iteration,
+                    explore_reads=explore_reads,
+                )
                 delegated = True
                 explore_reads = 0
                 task_text = _user_text(full)
@@ -1262,7 +1300,8 @@ async def run_agent_turn(
                                     + found["summary"]
                                 ),
                             })
-            if (not delegated
+            if (rule_on["fanout"]
+                    and not delegated
                     and fanout_reads >= harness_fanout.FANOUT_TRIGGER_READS
                     and len(fanout_planes)
                     >= harness_fanout.FANOUT_TRIGGER_PLANES):
@@ -1273,6 +1312,11 @@ async def run_agent_turn(
                 # as one system message, and the main loop continues
                 # as the synthesizer. Any fan-out failure degrades to
                 # main-loop-does-it-itself - the turn never aborts.
+                _log_rule_fired(
+                    "fanout", mode, iteration,
+                    fanout_reads=fanout_reads,
+                    fanout_planes=len(fanout_planes),
+                )
                 delegated = True
                 fanout_reads = 0
                 fanout_planes = set()
