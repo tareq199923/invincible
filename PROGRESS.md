@@ -5,6 +5,46 @@
 
 ## Current State
 
+- F40 (F39 follow-ups, tests and docs only) is committed on branch
+  `harness-rule-switches` as `f731cf8` (docs + feature entry) and
+  `f567e30` (tests + fixture 08), not pushed or merged (clean-state
+  5/5: build, tests, feature-list state, no artifacts, PROGRESS.md
+  updated). Three review fixes, zero production changes
+  (`git diff a11fb59 -- invincible/` is empty):
+  (1) docs — the "### Harness rule switches" section now sits after the
+  pre-existing "The secrets are **independent**" and "`/v1/*` requests
+  authenticate ..." paragraphs, so nothing existing sits under the new
+  heading; `git diff main -- docs/CONFIGURATION.md` is 29 insertions /
+  0 deletions (five env rows + the section), and no existing line moved
+  or changed.
+  (2) all-rules-off backstop — `test_identical_calls_with_guards_on_close_early`
+  (control) scripts the SAME `execute_bash` command every round with all
+  rules ON: the request after the third identical call is offered no
+  tools and total tool calls equal `REPEAT_LIMIT` (3).
+  `test_identical_calls_with_all_rules_off_stop_at_iteration_cap` runs
+  the same script with all five rules OFF: every request but the last
+  offers tools, tool calls equal `MAX_TOOL_ITERATIONS + 1` (current
+  behaviour; the off-by-one was not touched), the last request is the
+  closing no-tools call, and no `harness_rule_fired` lines appear. The
+  older differing-command cap test is unchanged.
+  (3) golden 08 — `_normalize` now replaces only a `tool_result`
+  preview's `Valid tools: ...` list with `<valid-tools>` (narrow regex;
+  no other field touched), and `test_unknown_tool_is_an_error_result`
+  first asserts the raw error list equals the request's offered tool
+  names as a set AND in order, then compares the normalized trace.
+  Fixture 08 was regenerated alone with `UPDATE_GOLDEN=1`; fixtures
+  01-07 and 09-15 are byte-identical (`git diff --stat a11fb59 --
+  tests/golden/sse/` shows only 08, 1 insertion / 1 deletion).
+  Mutations: dropping `git_status` from the plan-mode valid list made
+  the dynamic set assertion fail (`tests/test_sse_golden.py:437`);
+  forcing the repeat guard always-OFF made the control test fail
+  (`tests/test_harness_rules.py:536`, tools still offered on request
+  four). Both reverted with `git checkout -- invincible/`; status clean.
+  Verification: `tests/test_harness_rules.py` (27) + golden (15) = 42
+  passed three consecutive runs (10.32s / 12.75s / 10.62s); golden
+  15/15 without `UPDATE_GOLDEN`; `ruff check .` clean; full suite 2343
+  passed / 11 skipped / 1 deselected (416.13s) — the 2341 baseline plus
+  the two new tests.
 - F39 (ablation switches for the five optional live-loop heuristics) is
   committed on branch `harness-rule-switches` as `47aa508` (not pushed,
   not merged; branched from local `main` at `b5d1cad`, which includes
@@ -1225,9 +1265,13 @@
    on `harness-rule-switches` as `47aa508` (25 new tests 3/3; golden
    15/15 with no env and with all five switches `1`; five gate mutations
    each caught; full suite 2341 passed / 11 skipped; ruff clean;
-   clean-state 5/5), not pushed or merged.
-   **Next concrete action:** review and land `harness-rule-switches`,
-   then use the switches for a labelled eval ablation
+   clean-state 5/5), not pushed or merged. F39 follow-ups (F40) are
+   committed on the same branch as `f731cf8` + `f567e30` (docs placement,
+   identical-command guard-vs-cap tests, golden 08 placeholder + live
+   list assertion; 42 passed 3/3; full suite 2343 passed / 11 skipped;
+   ruff clean; clean-state 5/5), not pushed or merged.
+   **Next concrete action:** review and land `harness-rule-switches`
+   (F39 + F40), then use the switches for a labelled eval ablation
    (`INVINCIBLE_RULE_*=0` vs unset, one rule at a time) before the live
    agent-loop refactor (shared execution core, context masking, argument
    repair, one merged loop guard), running `pytest tests/test_sse_golden.py`
