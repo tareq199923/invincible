@@ -54,6 +54,12 @@ See `.env.example`. Loaded via `python-dotenv` in `invincible/main.py`
 | `INVINCIBLE_VOICE` | in-app voice (B3 mic PTT + spoken Bmax) | **On by default**: the voice transcribe/synthesize/token surfaces run server-side against the caller's own BYOK credentials (`/v1/audio/*` + `/v1/voice/token` in the `inv_` realm, `/dashboard/voice/*` in the session-cookie realm). Set to `0`/`false`/`off` to refuse every voice route fail-closed (503, text chat unchanged). Per-user `voice` override on the Settings page follows this default. Kill-switch only — no tool-registry or routing changes. |
 | `INVINCIBLE_NO_UPDATE_CHECK` | CLI (`login`, `connect`, `doctor`) | Any truthy value (`1`/`true`/`yes`/`on`) disables the once-per-day PyPI update notice. `invincible update` itself always works. The check sends nothing but the GET to `https://pypi.org/pypi/invincible-ai/json`; it is skipped automatically in CI, non-TTY sessions, editable checkouts, and container images. |
 
+The secrets are **independent**: a leaked `/mcp` URL alone is not enough to
+reach tool execution (a live OAuth bearer token is required as well), and
+rotating one secret never affects the other.
+`/v1/*` requests authenticate with per-user `inv_` API keys — there is no
+shared gateway key.
+
 ### Harness rule switches
 
 The five optional heuristics in the live agent loop are ablation switches,
@@ -77,12 +83,6 @@ Ablation recipe: restart the server with the chosen variable set to `0`,
 run the eval with a distinct `--label`, then `compare` that run against the
 baseline file. Repeat with the variable set to `1` (or unset) for the
 control.
-
-The secrets are **independent**: a leaked `/mcp` URL alone is not enough to
-reach tool execution (a live OAuth bearer token is required as well), and
-rotating one secret never affects the other.
-`/v1/*` requests authenticate with per-user `inv_` API keys — there is no
-shared gateway key.
 
 ### Generating keys: `invincible setup`
 

@@ -411,5 +411,12 @@
     "state": "passing",
     "title": "Ablation switches for the five optional live-loop heuristics",
     "verification": "python -m json.tool feature_list.json && ruff check . && pytest tests/test_harness_rules.py tests/test_sse_golden.py"
+  },
+  {
+    "behavior": "review follow-ups to F39, tests and docs only: the harness-rule-switches docs section sits after the existing secrets paragraphs instead of splitting them; the all-rules-off iteration-cap test is backed by an identical-command control (repeat guard closes the loop at REPEAT_LIMIT) and an identical-command all-off companion (cap is the backstop at MAX_TOOL_ITERATIONS + 1); golden scenario 08 normalizes the Valid tools list to a placeholder while the test asserts dynamically, as a set and in order, that the error lists exactly the tools offered in that request",
+    "id": "F40",
+    "state": "active",
+    "title": "F39 follow-ups",
+    "verification": "python -m json.tool feature_list.json && ruff check . && pytest tests/test_harness_rules.py tests/test_sse_golden.py"
   }
 ]
