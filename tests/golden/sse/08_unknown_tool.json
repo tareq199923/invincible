@@ -6,7 +6,7 @@
         "call_id": "c1",
         "name": "frobnicate_xyz",
         "ok": false,
-        "preview": "{\"status\": \"error\", \"error\": \"Unknown tool: frobnicate_xyz. Valid tools: read_file, list_dir, find_files, code_search, git_status, git_diff, git_log, process_list, screenshot, web_fetch, web_research, look_at_screen, memory_search, memory_list, project_list, task_state_get, todo.\"}"
+        "preview": "{\"status\": \"error\", \"error\": \"Unknown tool: frobnicate_xyz. Valid tools: <valid-tools>.\"}"
       }
     ],
     [

@@ -26,6 +26,7 @@ import copy
 import difflib
 import json
 import os
+import re
 
 import httpx
 import pytest
@@ -37,6 +38,11 @@ from tests.conftest import provider_body, register_account
 
 GOLDEN_DIR = os.path.join(os.path.dirname(__file__), "golden", "sse")
 UPDATE = os.environ.get("UPDATE_GOLDEN") == "1"
+
+# Only the unknown-tool error's "Valid tools: ..." list is normalized: the
+# registry already has its own pins, and the scenario pins the error shape.
+# The test asserts the raw list against the request's offered tools first.
+VALID_TOOLS_RE = re.compile(r"(?<=Valid tools: )[^.]+(?=\.)")
 
 
 # --- upstream + request helpers (same style as test_webchat_agent.py) ---
@@ -177,13 +183,21 @@ async def collect_with_approval(client, body, user_id, approve):
 def _normalize(events):
     """Replace volatile wire values with placeholders.
 
-    Approval tokens are minted per request. Everything else in these
-    scenarios is deterministic (fake clock/fake model/fake OS)."""
+    Approval tokens are minted per request. The unknown-tool error also
+    embeds the current offered tool list; that list is asserted live in
+    its scenario and placeholder-ed here so adding a tool does not
+    rewrite this trace. Everything else in these scenarios is
+    deterministic (fake clock/fake model/fake OS)."""
     normalized = []
     for name, data in events:
         data = copy.deepcopy(data)
         if name == "approval" and isinstance(data, dict):
             data["token"] = "<approval-token>"
+        if name == "tool_result" and isinstance(data, dict):
+            preview = data.get("preview")
+            if isinstance(preview, str):
+                data["preview"] = VALID_TOOLS_RE.sub(
+                    "<valid-tools>", preview)
         normalized.append([name, data])
     return normalized
 
@@ -410,7 +424,20 @@ async def test_unknown_tool_is_an_error_result(client, byok_env,
     resp = await client.post("/dashboard/chat/stream", json={
         "session_id": "sse-unknown", "message": "do it", "mode": "plan"})
     assert resp.status_code == 200, resp.text
-    assert_golden("08_unknown_tool", parse_web_events(resp.text))
+    events = parse_web_events(resp.text)
+
+    # The shape is golden-pinned; the list itself is checked live so a
+    # tool added to the registry cannot silently drift the error. Compare
+    # as sets AND keep the offered order.
+    offered = offered_tool_names(bodies)
+    assert offered[0] is not None
+    result = next(data for name, data in events if name == "tool_result")
+    error_text = json.loads(result["preview"])["error"]
+    listed = error_text.split("Valid tools: ", 1)[1].rstrip(".").split(", ")
+    assert set(listed) == set(offered[0])
+    assert listed == offered[0]
+
+    assert_golden("08_unknown_tool", events)
 
 
 async def test_invalid_json_arguments_is_an_error_result(client, byok_env,

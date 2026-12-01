@@ -20,7 +20,7 @@ import pytest
 from invincible.core import harness_rules
 from invincible.core.credential_store import ByokCredentialStore
 from invincible.core.settings import settings
-from invincible.core.webchat_agent import MAX_TOOL_ITERATIONS
+from invincible.core.webchat_agent import MAX_TOOL_ITERATIONS, REPEAT_LIMIT
 from invincible.main import app
 from tests.conftest import provider_body, register_account
 
@@ -508,6 +508,63 @@ async def test_parallel_reads_off_runs_sequentially(
     assert sequential["timed_out"] is True
     assert tool_call_count(events) == 2
     assert done_payload(events)["tools_used"] == 2
+
+
+async def test_identical_calls_with_guards_on_close_early(
+        client, byok_env, router_setter, monkeypatch):
+    set_all_rules(monkeypatch, True)
+    same = fn_call("c1", "execute_bash", {"command": "echo same"})
+    bodies, handler = scripted([
+        *[tool_body("w1", [same]) for _ in range(REPEAT_LIMIT)],
+        provider_body("w1", content="closed early"),
+    ])
+    router_setter({"w1.example.com": handler})
+
+    async def fake_run(command, timeout=30.0):
+        return {"status": "ok", "output": command.split()[-1]}
+
+    import invincible.core.tool_executor as te
+
+    monkeypatch.setattr(te, "_run_command", fake_run)
+    await agent_user(client, "rules-identical-on@example.com")
+
+    events = await post_turn(
+        client, "rules-identical-on", "keep going", mode="auto")
+    offered = offered_tool_names(bodies)
+    assert len(offered) == REPEAT_LIMIT + 1
+    assert all(names for names in offered[:REPEAT_LIMIT])
+    assert offered[REPEAT_LIMIT] is None
+    assert tool_call_count(events) == REPEAT_LIMIT
+
+
+async def test_identical_calls_with_all_rules_off_stop_at_iteration_cap(
+        client, byok_env, router_setter, monkeypatch, caplog):
+    set_all_rules(monkeypatch, False)
+    caplog.set_level(logging.INFO, logger="invincible.webchat.agent")
+    same = fn_call("c1", "execute_bash", {"command": "echo same"})
+    bodies, handler = scripted([
+        *[tool_body("w1", [same])
+          for _ in range(MAX_TOOL_ITERATIONS + 1)],
+        provider_body("w1", content="out of budget"),
+    ])
+    router_setter({"w1.example.com": handler})
+
+    async def fake_run(command, timeout=30.0):
+        return {"status": "ok", "output": command.split()[-1]}
+
+    import invincible.core.tool_executor as te
+
+    monkeypatch.setattr(te, "_run_command", fake_run)
+    await agent_user(client, "rules-identical-off-cap@example.com")
+
+    events = await post_turn(
+        client, "rules-identical-off-cap", "keep going", mode="auto")
+    offered = offered_tool_names(bodies)
+    assert len(offered) == MAX_TOOL_ITERATIONS + 2
+    assert all(names for names in offered[:-1])
+    assert offered[-1] is None
+    assert tool_call_count(events) == MAX_TOOL_ITERATIONS + 1
+    assert rule_log_messages(caplog) == []
 
 
 async def test_all_rules_off_still_stops_at_iteration_cap(
