@@ -5,10 +5,11 @@
 
 ## Current State
 
-- F41 (shared per-call execution core) is committed on branch
-  `refactor-shared-execution-core` as `b5276f8` (not pushed, not merged;
-  branched from local `main` at `684900a`; clean-state 5/5: build, tests,
-  feature-list state, no artifacts, PROGRESS.md updated). Behavior-
+- F41 (shared per-call execution core) is committed as `b5276f8` +
+  `367538d`, fast-forwarded into local `main` (`367538d`, 9 commits
+  ahead of `origin/main`, unpushed; branched from `684900a`; clean-state
+  5/5: build, tests, feature-list state, no artifacts, PROGRESS.md
+  updated). Behavior-
   preserving extraction in `core/webchat_agent.py` only (+65/−48): a
   turn-local `_run_parsed_call(item, outcome)` now holds the single
   `_execute_call` wiring (same 12 context arguments) used by both the
@@ -1281,20 +1282,20 @@
    F38 golden SSE traces were fast-forwarded into local `main`
    (`b5d1cad`), and F39/F40 were fast-forwarded into local `main` as
    `684900a` (F41's base; 42 focused tests green on `main`, full suite
-   2343 passed / 11 skipped). F41 is committed on
-   `refactor-shared-execution-core` as `b5276f8` (goldens 15/15 with
-   fixtures untouched; 42 focused passed; full suite 2343 passed / 11
-   skipped / 1 deselected; ruff clean; clean-state 5/5), not pushed or
-   merged. Local `main` is 7 commits ahead of `origin/main` and unpushed.
+   2343 passed / 11 skipped). F41 is committed as `b5276f8` + `367538d`
+   and fast-forwarded into local `main` (`367538d`; 42 focused tests
+   green on `main`; goldens 15/15 with fixtures untouched; full suite
+   2343 passed / 11 skipped / 1 deselected; ruff clean; clean-state 5/5).
+   Local `main` is 9 commits ahead of `origin/main` and unpushed.
    The labelled eval ablation (`INVINCIBLE_RULE_*=0` vs unset, one rule
    at a time) is still blocked: no eval credentials in the environment
    and no server on `:8000`.
-   **Next concrete action:** review and land `refactor-shared-execution-core`
-   (F41), and run the eval ablation once a throwaway eval account with a
-   provider key and a live server exist. Only after that baseline should
-   the behavior-changing slices (context masking, argument repair, one
-   merged loop guard) start, running `pytest tests/test_sse_golden.py`
-   before and after each so any browser-facing drift fails loudly.
+   **Next concrete action:** run the eval ablation once a throwaway eval
+   account with a provider key and a live server exist. Only after that
+   baseline should the behavior-changing slices (context masking,
+   argument repair, one merged loop guard) start, running `pytest
+   tests/test_sse_golden.py` before and after each so any browser-facing
+   drift fails loudly.
    0.5.x holdouts are reached by the README/docs "No such command
    'connect'" callout until they upgrade once; from 0.6.1 on, the passive
    notice takes over.
