@@ -6,7 +6,7 @@
 ## Current State
 
 - F41 (shared per-call execution core) is committed as `b5276f8` +
-  `367538d`, fast-forwarded into local `main` (`367538d`, 9 commits
+  `367538d`, fast-forwarded into local `main` (`367538d`; 10 commits
   ahead of `origin/main`, unpushed; branched from `684900a`; clean-state
   5/5: build, tests, feature-list state, no artifacts, PROGRESS.md
   updated). Behavior-
@@ -1286,7 +1286,7 @@
    and fast-forwarded into local `main` (`367538d`; 42 focused tests
    green on `main`; goldens 15/15 with fixtures untouched; full suite
    2343 passed / 11 skipped / 1 deselected; ruff clean; clean-state 5/5).
-   Local `main` is 9 commits ahead of `origin/main` and unpushed.
+   Local `main` is 10 commits ahead of `origin/main` and unpushed.
    The labelled eval ablation (`INVINCIBLE_RULE_*=0` vs unset, one rule
    at a time) is still blocked: no eval credentials in the environment
    and no server on `:8000`.
