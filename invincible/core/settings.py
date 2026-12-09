@@ -145,6 +145,21 @@ class Settings:
         docs/SECURITY.md §10 deployment posture)."""
         return bool(os.getenv("INVINCIBLE_AGENT_ROUTING"))
 
+    def background_auto_enabled(self) -> bool:
+        """Unattended auto mode for background tasks (default OFF).
+
+        Opt-in on purpose: auto skips the per-action browser approval and
+        runs mutating tools as soon as the model asks. It still requires
+        an explicit ``acknowledge_auto`` on every start/retry and still
+        executes machine-mutating tools only through the caller's paired
+        agent (never the server host). Enable with
+        ``INVINCIBLE_BACKGROUND_AUTO=1``; leave unset to keep the
+        Workflows page at plan/manual only.
+        """
+        return os.getenv(
+            "INVINCIBLE_BACKGROUND_AUTO", "").strip().lower() in (
+            "1", "true", "yes", "on")
+
     def harness_ws_enabled(self) -> bool:
         """Agent WebSocket relay (H1). Default on: WS-first with long-poll
         fallback. Set INVINCIBLE_HARNESS_WS=0/off/false to force poll-only

@@ -62,8 +62,19 @@
     var counter = byId("background-task-counter");
     var button = byId("background-task-submit");
     var mode = byId("background-task-mode");
+    var autoBox = byId("background-task-auto");
+    var autoAck = byId("background-task-auto-ack");
     applyResolvedState();
     if (!form || !input || !counter || !button) return;
+
+    function syncAutoWarning() {
+      if (!autoBox) return;
+      var isAuto = !!(mode && mode.value === "auto");
+      autoBox.hidden = !isAuto;
+      if (!isAuto && autoAck) autoAck.checked = false;
+    }
+    if (mode) mode.addEventListener("change", syncAutoWarning);
+    syncAutoWarning();
 
     var max = parseInt(input.getAttribute("maxlength"), 10) || 8000;
     function updateCounter() {
@@ -84,9 +95,20 @@
         setError("Task must be at most " + max + " characters.");
         return;
       }
+      var isAuto = !!(mode && mode.value === "auto");
+      if (isAuto && autoAck && !autoAck.checked) {
+        setError("Tick the acknowledgement to run auto mode.");
+        return;
+      }
       setError("");
       button.disabled = true;
       button.textContent = "Starting...";
+
+      var payload = {
+        task: task,
+        mode: mode ? mode.value : "plan"
+      };
+      if (isAuto) payload.acknowledge_auto = true;
 
       fetch(form.getAttribute("data-endpoint"), {
         method: "POST",
@@ -95,10 +117,7 @@
           "Content-Type": "application/json",
           "Accept": "application/json"
         },
-        body: JSON.stringify({
-          task: task,
-          mode: mode ? mode.value : "plan"
-        })
+        body: JSON.stringify(payload)
       }).then(function (response) {
         return response.json().catch(function () {
           return {};
@@ -239,6 +258,18 @@
       errorBox.textContent = "";
       errorBox.hidden = true;
     }
+    var retryMode = button.getAttribute("data-retry-mode") || "";
+    var retryAck = byId("background-task-retry-ack");
+    if (retryMode === "auto" && retryAck && !retryAck.checked) {
+      if (errorBox) {
+        errorBox.textContent =
+          "Tick the acknowledgement to retry in auto mode.";
+        errorBox.hidden = false;
+      }
+      return;
+    }
+    var payload = {};
+    if (retryMode === "auto") payload.acknowledge_auto = true;
     button.disabled = true;
     button.textContent = "Retrying...";
     fetch(
@@ -251,7 +282,7 @@
           "Content-Type": "application/json",
           "Accept": "application/json"
         },
-        body: "{}"
+        body: JSON.stringify(payload)
       }
     ).then(function (response) {
       return response.json().catch(function () {

@@ -47,7 +47,13 @@ router = APIRouter()
 
 _MAX_TASK_CHARS = 8000
 _MAX_MODEL_CHARS = 200
-_BACKGROUND_MODES = ("plan", "manual")
+_BACKGROUND_MODES = ("plan", "manual", "auto")
+_AUTO_DISABLED_MESSAGE = (
+    "auto mode is disabled on this server: set "
+    "INVINCIBLE_BACKGROUND_AUTO=1 to enable unattended background tasks.")
+_AUTO_ACK_MESSAGE = (
+    "auto mode requires acknowledge_auto: true - the task will run tools "
+    "without asking, only on your paired machine.")
 _NOT_FOUND = {"error": {"message": "No such approval.",
                         "type": "not_found_error"}}
 _NOT_FOUND_TASK = {"error": {"message": "No such background task.",
@@ -71,7 +77,7 @@ async def start_background_task(
     request: Request,
     principal: Principal = Depends(require_user_session),
 ):
-    """Start one plan or manual task; return its workflow id.
+    """Start one plan, manual, or auto task; return its workflow id.
 
     Request validation runs BEFORE anything is persisted or started, so a
     rejected request never leaves a phantom workflow behind. The shared
@@ -102,19 +108,26 @@ async def start_background_task(
             f"model must be at most {_MAX_MODEL_CHARS} characters.",
             "invalid_request_error", 400)
     # Plan is the default. Manual adds durable approvals for mutating
-    # actions; `auto` has no unattended background surface and is
-    # rejected rather than silently downgraded.
+    # actions. Auto skips approvals, so it is gated twice: an operator
+    # switch (default off) and an explicit per-start acknowledgement.
     mode_value = raw.get("mode")
     if mode_value is None:
         mode = "plan"
     elif isinstance(mode_value, str):
         mode = mode_value.strip().lower()
     else:
-        return _error("mode must be plan or manual.",
+        return _error("mode must be plan, manual, or auto.",
                       "invalid_request_error", 400)
     if mode not in _BACKGROUND_MODES:
-        return _error("mode must be plan or manual.",
+        return _error("mode must be plan, manual, or auto.",
                       "invalid_request_error", 400)
+    if mode == "auto":
+        if not settings.background_auto_enabled():
+            return _error(_AUTO_DISABLED_MESSAGE,
+                          "invalid_request_error", 400)
+        if raw.get("acknowledge_auto") is not True:
+            return _error(_AUTO_ACK_MESSAGE,
+                          "invalid_request_error", 400)
 
     return await _start_task(
         request, principal, task=task, model=model, mode=mode)
@@ -180,8 +193,11 @@ async def _start_task(
 
     async def _audit_tool(action: str, meta: dict | None = None):
         # Metadata only (action + mode) - never commands, paths, or
-        # contents; background approval requests are scoped to their task.
-        background_event = action == "background_task.approval_requested"
+        # contents; background approval/tool rows are scoped to their task.
+        background_event = action in (
+            "background_task.approval_requested",
+            "background_task.tool.executed",
+        )
         metadata = meta or {}
         await _audit(
             request, action, actor_user_id=principal.user_id,
@@ -328,14 +344,28 @@ async def retry_background_task(
     owner's ``interrupted`` row is retryable; unknown and foreign ids
     share the same 404 body. The original task text is read from the chat
     session whose id IS the workflow id.
+
+    An ``auto`` task needs a fresh ``acknowledge_auto: true`` on Retry:
+    the new run is a new unattended execution, so the old consent does
+    not carry over.
     """
     # Same CSRF posture as start: a cross-site form cannot set this
-    # content type. The body is optional; the JS sends ``{}``.
+    # content type. The body is optional for plan/manual; the JS sends
+    # ``{}``. Auto Retry requires the acknowledgement field.
     content_type = (
         request.headers.get("content-type", "")
         .split(";", 1)[0].strip().lower()
     )
     if content_type != "application/json":
+        return _error("Request body must be JSON.",
+                      "invalid_request_error", 400)
+    try:
+        raw = await request.json()
+    except Exception:
+        raw = None
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict):
         return _error("Request body must be JSON.",
                       "invalid_request_error", 400)
 
@@ -361,11 +391,20 @@ async def retry_background_task(
             f"task must be at most {_MAX_TASK_CHARS} characters.",
             "invalid_request_error", 409)
 
+    mode = row["mode"]
+    if mode == "auto":
+        if not settings.background_auto_enabled():
+            return _error(_AUTO_DISABLED_MESSAGE,
+                          "invalid_request_error", 400)
+        if raw.get("acknowledge_auto") is not True:
+            return _error(_AUTO_ACK_MESSAGE,
+                          "invalid_request_error", 400)
+
     return await _start_task(
         request, principal,
         task=task_text,
         model=None,
-        mode=row["mode"],
+        mode=mode,
         retry_of=workflow_id,
     )
 

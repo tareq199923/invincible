@@ -308,7 +308,7 @@ async def test_runner_exception_is_logged_and_failed(
 async def test_runner_rejects_unsupported_mode_before_preparation(
     pg_engine, monkeypatch
 ):
-    """F35 D1: core accepts only plan/manual; auto fails before any turn."""
+    """Core accepts plan/manual/auto; anything else fails before a turn."""
     principal = await _principal(pg_engine)
     workflow_id = new_workflow_id()
 
@@ -320,7 +320,7 @@ async def test_runner_rejects_unsupported_mode_before_preparation(
 
     await asyncio.wait_for(run_background_task(
         **_runner_kwargs(
-            principal, workflow_id, harness_bus=bus, mode="auto",
+            principal, workflow_id, harness_bus=bus, mode="yolo",
         )
     ), timeout=10)
 
@@ -329,7 +329,7 @@ async def test_runner_rejects_unsupported_mode_before_preparation(
         HarnessEventType.WORKFLOW_FAILED.value,
     ]
     assert bus.history()[-1]["error"] == (
-        "unsupported background task mode: auto")
+        "unsupported background task mode: yolo")
 
 
 async def test_runner_timeout_emits_distinct_failed(
@@ -888,6 +888,122 @@ async def test_manual_task_without_executor_answers_unavailable(
     assert "echo hi" not in json.dumps(audit_calls)
 
 
+async def test_auto_task_executes_without_approval(pg_engine, monkeypatch):
+    """Background auto: no pending row, no approval event, direct run."""
+    principal = await _principal(pg_engine)
+    workflow_id = new_workflow_id()
+    bus = HarnessBus()
+    router = _manual_router()
+    executed: list = []
+    audit_calls: list = []
+
+    async def executor(action_type, args):
+        executed.append((action_type, dict(args)))
+        return {"status": "ok", "output": "hi"}
+
+    async def audit(action, **meta):
+        audit_calls.append((action, meta))
+
+    _patch_real_agent(monkeypatch, workflow_id)
+
+    await asyncio.wait_for(run_background_task(
+        **_runner_kwargs(
+            principal, workflow_id, router=router,
+            executor=executor, harness_bus=bus, mode="auto", audit=audit,
+        )
+    ), timeout=10)
+
+    assert executed == [
+        ("execute_bash", {"command": "echo hi", "timeout": 30.0})]
+    assert _last_tool_result(router)["output"] == "hi"
+    assert _types(bus) == [
+        HarnessEventType.WORKFLOW_STARTED.value,
+        HarnessEventType.WORKFLOW_COMPLETED.value,
+    ]
+    assert HarnessEventType.APPROVAL_REQUESTED.value not in _types(bus)
+    assert HarnessEventType.APPROVAL_RESOLVED.value not in _types(bus)
+    # D9: metadata only - the command never reaches the audit trail.
+    assert audit_calls == [(
+        "background_task.tool.executed",
+        {"meta": {
+            "action": "execute_bash", "call_id": "call-1",
+            "mode": "auto", "ok": True, "workflow_id": workflow_id,
+        }},
+    )]
+    assert "echo hi" not in json.dumps(audit_calls)
+
+
+async def test_auto_task_denylisted_command_never_executes(
+    pg_engine, monkeypatch
+):
+    """Auto still validates first: a denylist hit runs nothing."""
+    principal = await _principal(pg_engine)
+    workflow_id = new_workflow_id()
+    bus = HarnessBus()
+    router = _manual_router(
+        command="sudo rm -rf /", answer="cannot do that")
+    executed: list = []
+    audit_calls: list = []
+
+    async def executor(action_type, args):
+        executed.append((action_type, dict(args)))
+        return {"status": "ok"}
+
+    async def audit(action, **meta):
+        audit_calls.append((action, meta))
+
+    _patch_real_agent(monkeypatch, workflow_id)
+
+    await asyncio.wait_for(run_background_task(
+        **_runner_kwargs(
+            principal, workflow_id, router=router,
+            executor=executor, harness_bus=bus, mode="auto", audit=audit,
+        )
+    ), timeout=10)
+
+    assert _last_tool_result(router)["status"] == "blocked"
+    assert executed == []
+    assert _types(bus) == [
+        HarnessEventType.WORKFLOW_STARTED.value,
+        HarnessEventType.WORKFLOW_COMPLETED.value,
+    ]
+    assert audit_calls[0][0] == "background_task.tool.blocked"
+    assert audit_calls[0][1] == {"meta": {
+        "action": "execute_bash", "call_id": "call-1"}}
+    assert "sudo rm -rf /" not in json.dumps(audit_calls)
+
+
+async def test_auto_task_without_executor_never_runs_locally(
+    pg_engine, monkeypatch
+):
+    """Auto D3: no paired machine -> unavailable, never a server-host run."""
+    principal = await _principal(pg_engine)
+    workflow_id = new_workflow_id()
+    bus = HarnessBus()
+    router = _manual_router(answer="no machine")
+
+    async def _boom(*args, **kwargs):
+        raise AssertionError("auto must not execute on the server host")
+
+    monkeypatch.setattr(tool_executor, "_run_command", _boom)
+    _patch_real_agent(monkeypatch, workflow_id)
+
+    await asyncio.wait_for(run_background_task(
+        **_runner_kwargs(
+            principal, workflow_id, router=router,
+            executor=None, harness_bus=bus, mode="auto",
+        )
+    ), timeout=10)
+
+    result = _last_tool_result(router)
+    assert result["status"] == "unavailable"
+    assert result["reason"] == tool_executor.MUTATING_UNAVAILABLE_REASON
+    assert _types(bus) == [
+        HarnessEventType.WORKFLOW_STARTED.value,
+        HarnessEventType.WORKFLOW_COMPLETED.value,
+    ]
+
+
 def test_effective_approval_deadline_uses_the_earlier_bound():
     started = 1_000_000.0
     task_cutoff = (
@@ -1153,21 +1269,93 @@ async def test_start_validates_task_and_mode(client):
     assert "at most 8000" in too_long.json()["error"]["message"]
 
     wrong_mode = await client.post(
-        "/dashboard/background-tasks", json={"task": "hello", "mode": "auto"})
+        "/dashboard/background-tasks", json={"task": "hello", "mode": "yolo"})
     assert wrong_mode.status_code == 400
-    assert "mode must be plan or manual" in \
+    assert "mode must be plan, manual, or auto" in \
         wrong_mode.json()["error"]["message"]
 
     empty_mode = await client.post(
         "/dashboard/background-tasks", json={"task": "hello", "mode": ""})
     assert empty_mode.status_code == 400
-    assert "mode must be plan or manual" in \
+    assert "mode must be plan, manual, or auto" in \
         empty_mode.json()["error"]["message"]
 
     not_json = await client.post(
         "/dashboard/background-tasks", content=b"not-json",
         headers={"content-type": "application/json"})
     assert not_json.status_code == 400
+
+
+async def test_start_auto_requires_env_switch_and_ack(
+    client, byok_env, monkeypatch
+):
+    uid, _pid = await _login_with_credential(
+        client, "tasks-auto-gate@example.com")
+    payload = {"task": "do it", "mode": "auto", "acknowledge_auto": True}
+
+    monkeypatch.delenv("INVINCIBLE_BACKGROUND_AUTO", raising=False)
+    disabled = await client.post(
+        "/dashboard/background-tasks", json=payload)
+    assert disabled.status_code == 400
+    assert "INVINCIBLE_BACKGROUND_AUTO=1" in \
+        disabled.json()["error"]["message"]
+    assert app.state.background_tasks.running_count(uid) == 0
+
+    monkeypatch.setenv("INVINCIBLE_BACKGROUND_AUTO", "1")
+    no_ack = await client.post(
+        "/dashboard/background-tasks",
+        json={"task": "do it", "mode": "auto"})
+    assert no_ack.status_code == 400
+    assert "acknowledge_auto" in no_ack.json()["error"]["message"]
+    assert app.state.background_tasks.running_count(uid) == 0
+
+    # Exactly the boolean true is consent; a truthy string is not.
+    string_ack = await client.post(
+        "/dashboard/background-tasks",
+        json={"task": "do it", "mode": "auto",
+              "acknowledge_auto": "yes"})
+    assert string_ack.status_code == 400
+    assert "acknowledge_auto" in string_ack.json()["error"]["message"]
+    assert app.state.background_tasks.running_count(uid) == 0
+
+
+async def test_start_auto_succeeds_with_switch_and_ack(
+    client, byok_env, router_setter, monkeypatch
+):
+    monkeypatch.setenv("INVINCIBLE_BACKGROUND_AUTO", "1")
+    bodies, handler = _scripted([provider_body("w1", content="done")])
+    router_setter({"w1.example.com": handler})
+    uid, _pid = await _login_with_credential(
+        client, "tasks-auto-ok@example.com")
+
+    response = await client.post(
+        "/dashboard/background-tasks",
+        json={"task": "do it", "mode": "auto",
+              "acknowledge_auto": True})
+    assert response.status_code == 202, response.text
+    workflow_id = response.json()["workflow_id"]
+    await _drain(app.state.background_tasks, uid)
+    await app.state.harness_bus.flush_persisted()
+
+    # Auto offers mutating tools (the model can act without a pause).
+    offered = {
+        tool["function"]["name"]
+        for body in bodies
+        for tool in body.get("tools") or []
+    }
+    assert "execute_bash" in offered
+
+    record = await app.state.task_records.get(
+        workflow_id, user_id=uid)
+    assert record["status"] == tr.COMPLETED
+    assert record["mode"] == "auto"
+
+    started_rows = [
+        row for row in await app.state.audit_log.recent(limit=50)
+        if row["action"] == "background_task.started"
+    ]
+    assert len(started_rows) == 1
+    assert started_rows[0]["meta"]["mode"] == "auto"
 
 
 async def test_start_without_provider_is_400_before_start(client):
@@ -1751,3 +1939,61 @@ async def test_retry_starts_new_task_and_leaves_old_untouched(
         "mode": "manual",
     }
     assert old_token not in json.dumps(audit, default=str)
+
+
+async def test_retry_auto_requires_fresh_switch_and_ack(
+    client, byok_env, router_setter, monkeypatch
+):
+    _bodies, handler = _scripted([
+        provider_body("w1", content="retried auto answer")])
+    router_setter({"w1.example.com": handler})
+    uid, pid = await _login_with_credential(
+        client, "tasks-retry-auto@example.com")
+    old_id = "task-retry-auto"
+    store = await _seed_interrupted(
+        app.state.engine, old_id, uid, pid,
+        mode="auto", text="original auto task")
+    old_before = await store.get(old_id, user_id=uid)
+
+    monkeypatch.delenv("INVINCIBLE_BACKGROUND_AUTO", raising=False)
+    disabled = await client.post(
+        f"/dashboard/background-tasks/{old_id}/retry",
+        json={"acknowledge_auto": True})
+    assert disabled.status_code == 400, disabled.text
+    assert "INVINCIBLE_BACKGROUND_AUTO=1" in \
+        disabled.json()["error"]["message"]
+    assert app.state.background_tasks.running_count(uid) == 0
+
+    monkeypatch.setenv("INVINCIBLE_BACKGROUND_AUTO", "1")
+    no_ack = await client.post(
+        f"/dashboard/background-tasks/{old_id}/retry", json={})
+    assert no_ack.status_code == 400, no_ack.text
+    assert "acknowledge_auto" in no_ack.json()["error"]["message"]
+    assert app.state.background_tasks.running_count(uid) == 0
+    assert await store.get(old_id, user_id=uid) == old_before
+
+    response = await client.post(
+        f"/dashboard/background-tasks/{old_id}/retry",
+        json={"acknowledge_auto": True})
+    assert response.status_code == 202, response.text
+    new_id = response.json()["workflow_id"]
+    assert new_id != old_id
+    await _drain(app.state.background_tasks, uid)
+    await app.state.harness_bus.flush_persisted()
+
+    new_row = await store.get(new_id, user_id=uid)
+    assert new_row["status"] == tr.COMPLETED
+    assert new_row["mode"] == "auto"
+    assert await store.get(old_id, user_id=uid) == old_before
+
+    result = await app.state.sessions.task_result(new_id, user_id=uid)
+    assert result["task_text"] == "original auto task"
+    assert result["answer"] == "retried auto answer"
+
+    retried = [
+        row for row in await app.state.audit_log.recent(limit=200)
+        if row["action"] == "background_task.retried"
+    ]
+    assert len(retried) == 1
+    assert retried[0]["meta"]["mode"] == "auto"
+    assert retried[0]["meta"]["new_workflow_id"] == new_id

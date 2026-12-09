@@ -27,7 +27,7 @@ INTERRUPTED = "interrupted"
 TERMINAL_STATUSES = frozenset({COMPLETED, FAILED, CANCELLED, INTERRUPTED})
 ALL_STATUSES = frozenset({RUNNING}) | TERMINAL_STATUSES
 
-_MODES = frozenset({"plan", "manual"})
+_MODES = frozenset({"plan", "manual", "auto"})
 
 
 class TaskRecordStore:

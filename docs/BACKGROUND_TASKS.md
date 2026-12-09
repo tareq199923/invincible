@@ -16,6 +16,7 @@ Status legend: **Shipped** (code + tests + docs landed) ·
 | 3 | Durable per-tool-call checkpoints (progress tracking) | **Shipped** (F34) |
 | 4 | Mutating tools + durable approvals | **Shipped** (F35) |
 | 5 | Restart-safe task records + owner Retry | **Shipped** (F37) |
+| 6 | Opt-in unattended auto mode | **Implemented** (F42) |
 
 Steps 1-3 are packaged together in the 0.6.2 release (migration
 `0018`). Step 5 adds migration `0019` (`background_tasks`).
@@ -37,7 +38,7 @@ POST /dashboard/background-tasks   (cookie realm)
   -> validate task/model/mode, resolve BYOK, enforce the per-user cap
   -> registry.start(user_id, run_background_task(...))   # in-process
        -> chat_service.prepare_chat(...)                # one chat session
-       -> webchat_agent.run_agent_turn(mode="plan")      # SAME loop as webchat
+       -> webchat_agent.run_agent_turn(mode=request mode) # SAME loop as webchat
             -> core/router.py::_iter_attempts           # THE failover loop
        -> harness_bus: workflow.started / completed / failed
        -> the answer lands in the chat session whose id IS the workflow id
@@ -50,6 +51,11 @@ Rules that must not drift:
 - **Plan mode is read-only by construction.** The model is offered read
   tools only. A mutating call is denied immediately
   (`"approval not supported yet"`) and the staged token is popped.
+- **Manual pauses; auto is opt-in and still paired-machine-only.** Manual
+  stages every mutating call for an owner decision. Auto skips the pause
+  only when the operator enables it and the start/retry carries an
+  acknowledgement; execution still validates first and still runs
+  through `execute_staged(..., require_executor=True)`.
 - **Metadata only.** Events carry previews (200 chars) and tool names.
   Audit rows carry the workflow id and mode — never task text, commands,
   paths, or results.
@@ -128,14 +134,15 @@ run_agent_turn(mode="manual", durable=DurableApprovalAdapter)
 
 ### Decisions
 
-**D1 — Modes.** `plan` stays the default and stays read-only. Step 4 adds
-`manual` (mutating tools, approval-gated). `auto` (unattended mutating
-execution) is **out of scope** and is not part of Step 4 or Step 5:
-background execution without a human in the loop is a different security
-posture and needs its own threat model. Core enforces the set:
-`_execute_task` raises `BackgroundTaskError` for any mode other than
-`plan` or `manual`, before preparation runs (the endpoint also rejects
-it).
+**D1 — Modes.** `plan` is the default and stays read-only. Step 4 added
+`manual` (mutating tools, approval-gated). Step 6 adds **opt-in `auto`**
+(F42): it skips the approval pause and executes validated mutating tools
+through the unattended direct path, but only when the operator sets
+`INVINCIBLE_BACKGROUND_AUTO=1` and the start/retry request carries
+`acknowledge_auto: true`. Auto never stages a `pending_actions` row and
+never emits an approval event. Core accepts `plan`, `manual`, and `auto`;
+any other mode raises `BackgroundTaskError` before preparation runs (the
+endpoint also rejects it).
 
 **D2 — One execution path.** `execute_staged(record, executor, *,
 require_executor=False)` is the single execution half (extracted from
@@ -324,7 +331,8 @@ Retry, with no replay.
   fresh approval window. The old row and timeline are untouched; no
   checkpoint, approval, or token is reused. Unknown and foreign ids share
   the same 404; a non-interrupted task is 409; missing text is 409 and
-  starts nothing. Start and retry audit rows are metadata-only.
+  starts nothing. Start and retry audit rows are metadata-only. Retrying
+  an `auto` task also requires a fresh `acknowledge_auto: true`.
 - Event timeline divergence: a shutdown-interrupted task keeps the
   existing `workflow.failed` / `error="cancelled"` event (no new event
   string); the durable row is the authoritative `interrupted` state.
@@ -336,9 +344,71 @@ and the provider failover semantics.
 
 ---
 
+## Step 6 — opt-in unattended auto mode (implemented, F42)
+
+### Goal
+
+A user can choose `auto` on the Workflows start form (or Retry an
+interrupted auto task). The same agent loop and tool set as `manual` run
+without the per-action approval pause.
+
+### Gates
+
+Auto is deliberately hard to turn on:
+
+1. **Operator switch.** `INVINCIBLE_BACKGROUND_AUTO=1` must be set on the
+   server. Unset means the Workflows page hides the option and the
+   endpoint rejects `mode: "auto"` with a clear 400.
+2. **Per-run acknowledgement.** Every start **and every Retry** must send
+   the literal JSON boolean `"acknowledge_auto": true`; the UI renders a
+   warning and a checkbox. A truthy string does not count. Retry starts a
+   new unattended run, so the old consent does not carry over.
+3. **Paired machine for mutations.** Auto never falls back to the server
+   host. `execute_staged(..., require_executor=True)` answers
+   `{"status": "unavailable", "reason": ...}` when no paired agent
+   exists, exactly like manual's execution half. Computer-use tools are
+   agent-only and answer unavailable without a paired machine.
+4. **Denylists still run first.** `prepare_staged_action` is the same
+   validation gate manual uses; a blocked command never reaches the
+   execution half.
+
+### Flow
+
+```text
+run_agent_turn(mode="auto", unattended=True)
+  -> model calls a mutating tool
+  -> tool_executor.staged_call_args(name, args)          # schema scrub
+  -> tool_executor.prepare_staged_action(name, args)     # denylist FIRST
+       -> ToolBlocked: {"status": "blocked"} to the model; nothing runs
+  -> no durable row, no approval event, no browser wait
+  -> tool_executor.execute_staged(record, executor, require_executor=True)
+       -> executor present: runs on the owner's paired machine
+       -> no executor: {"status": "unavailable"}; never local
+  -> background_task.tool.executed audit row (metadata only)
+```
+
+The webchat auto path is untouched: it still stages in
+`PendingActionStore` and calls `confirm_action`, where a self-host may
+execute locally. Background tasks pass `unattended=True`, which selects
+the direct branch instead.
+
+### Residual risk
+
+Auto is the highest-risk background mode: prompt injection or a
+misleading task can turn a read into shell commands, file writes, or
+computer input with no human check. Denylists are speed bumps, not a
+sandbox. Enable it only where every account is trusted, or on a
+single-user self-host, and keep `INVINCIBLE_AGENT_ROUTING=1` plus a
+paired agent so mutations stay on the user's own machine. The 30-minute
+wall clock, per-user cap, Stop, checkpoints, and 25-iteration cap are
+unchanged; a restart still does not resume the task.
+
+---
+
 ## Out of scope
 
-- `auto` mode for background tasks (see D1).
+- `auto` **enabled by default** or enabled without per-run
+  acknowledgement (see Step 6).
 - Multi-instance / distributed task execution (the platform is
   single-instance by design).
 - Email or webhook notifications for a pending approval (no mail

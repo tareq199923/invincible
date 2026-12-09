@@ -97,6 +97,25 @@ async def test_workflows_page_has_start_form(client):
     assert '<th>Last event</th>' not in page.text
 
 
+async def test_workflows_page_auto_option_follows_env_switch(
+    client, monkeypatch
+):
+    await _login(client, "bt-ui-auto@example.com")
+    monkeypatch.delenv("INVINCIBLE_BACKGROUND_AUTO", raising=False)
+    page = await client.get("/dashboard/workflows")
+    assert page.status_code == 200
+    assert '<option value="auto">' not in page.text
+    assert 'id="background-task-auto"' not in page.text
+
+    monkeypatch.setenv("INVINCIBLE_BACKGROUND_AUTO", "1")
+    page = await client.get("/dashboard/workflows")
+    assert page.status_code == 200
+    assert '<option value="auto">' in page.text
+    assert 'id="background-task-auto"' in page.text
+    assert 'id="background-task-auto-ack"' in page.text
+    assert "without asking" in page.text
+
+
 async def test_workflows_page_task_status_and_non_task_summary(
     client, pg_engine
 ):
@@ -853,6 +872,25 @@ async def test_interrupted_task_shows_badge_retry_and_no_stop(
     assert "Pending approvals" not in page.text
 
 
+async def test_interrupted_auto_task_asks_for_retry_ack(
+    client, pg_engine
+):
+    body = await _login(client, "bt-ui-interrupted-auto@example.com")
+    uid, pid = body["id"], body["project_id"]
+    workflow_id = "task-ui-interrupted-auto"
+    await _save_task_session(workflow_id, uid, pid, text="auto task")
+    await app.state.task_records.create_running(
+        workflow_id, user_id=uid, mode="auto")
+    await app.state.task_records.mark_terminal(workflow_id, INTERRUPTED)
+
+    page = await client.get(f"/dashboard/workflows/{workflow_id}")
+    assert page.status_code == 200
+    assert 'data-retry-workflow="' + workflow_id + '"' in page.text
+    assert 'data-retry-mode="auto"' in page.text
+    assert 'id="background-task-retry-ack"' in page.text
+    assert "act without asking" in page.text
+
+
 async def test_interrupted_task_without_text_hides_retry(
     client, pg_engine
 ):
@@ -956,5 +994,12 @@ def test_background_task_static_js_contract():
     assert 'closest("[data-retry-workflow]")' in script
     assert '"/retry"' in script
     assert '"Content-Type": "application/json"' in script
-    assert 'body: "{}"' in script
+    assert "body: JSON.stringify(payload)" in script
     assert "Could not retry the task" in script
+    # Auto mode: explicit acknowledgement before an unattended run.
+    assert 'id="background-task-auto-ack"' in (
+        Path(__file__).resolve().parent.parent
+        / "invincible/templates/workflows.html"
+    ).read_text(encoding="utf-8")
+    assert "acknowledge_auto" in script
+    assert "background-task-retry-ack" in script

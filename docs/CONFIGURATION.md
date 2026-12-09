@@ -42,6 +42,7 @@ See `.env.example`. Loaded via `python-dotenv` in `invincible/main.py`
 | `INVINCIBLE_GITHUB_CLIENT_SECRET` | `/auth/github/*` | GitHub OAuth App client secret — resolved at request time, never logged or returned. Both values must be set for the feature to enable. |
 
 | `INVINCIBLE_AGENT_ROUTING` | startup (**required on public multi-user deployments**) | Routes confirmed tool execution to the caller's paired harness agent (`invincible harness connect`) instead of the server host. Unset/off is the single-user self-host posture — tools then run on the **server host** under the server's privileges, which is never acceptable when strangers can register ([SECURITY.md](SECURITY.md) §10; checklist in [DEPLOYMENT.md](DEPLOYMENT.md)). |
+| `INVINCIBLE_BACKGROUND_AUTO` | startup (background tasks) | **Off by default** (opt-in: `1`/`true`/`yes`/`on`): enables `mode: "auto"` for dashboard background tasks on `/dashboard/workflows`. Auto skips the per-action approval pause but still validates through the denylists and still executes machine-mutating tools only through the caller's paired agent (`require_executor=True`). Every start and Retry also requires the literal JSON boolean `"acknowledge_auto": true`. Leaves the Workflows page at plan/manual only when unset. Threat notes: [SECURITY.md](SECURITY.md) §2.0e. |
 | `INVINCIBLE_AGENT_ROOT` | agent | Sandbox root for the local agent (default: the user's home directory). Reads and writes outside it are blocked; `.env*`, `.git`, `.ssh`, SSH keys, `*.pem`, `*credentials*` are blocked by name everywhere. |
 | `INVINCIBLE_HARNESS_WS` | agent transport | **On by default**: the harness agent connects over the WebSocket relay (`WS /agent/ws`), falling back to long-polling when WS is unreachable. Set to `0`/`false`/`off` to force poll-only (useful behind proxies that break WebSockets). Both server and agent read it. |
 | `INVINCIBLE_HARNESS_WS_HEARTBEAT` | agent transport | WS keepalive ping interval in seconds (default `20`). Keeps platform proxies (Railway et al.) from idling the relay connection out; lower it if your proxy cuts quiet connections sooner. |
@@ -83,6 +84,18 @@ Ablation recipe: restart the server with the chosen variable set to `0`,
 run the eval with a distinct `--label`, then `compare` that run against the
 baseline file. Repeat with the variable set to `1` (or unset) for the
 control.
+
+### Background auto mode
+
+`INVINCIBLE_BACKGROUND_AUTO` is the operator switch for unattended
+`auto` background tasks on `/dashboard/workflows`. It is **off by
+default**: unset means the page offers plan/manual only and the start
+endpoint rejects `mode: "auto"`. Turning it on is not enough by itself —
+each start and each Retry must also send `"acknowledge_auto": true`.
+Auto validates every mutating call through the denylists and executes it
+only through the caller's paired agent (`require_executor=True`); without
+a paired machine the tool result is `unavailable` and nothing runs on the
+server host. See [SECURITY.md](SECURITY.md) §2.0e for the threat notes.
 
 ### Generating keys: `invincible setup`
 

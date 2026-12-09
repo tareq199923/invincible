@@ -995,6 +995,7 @@ async def workflows_page(
                 or task_row["created_at"]
             )
         row["durable_status"] = task_row["status"]
+        row["mode"] = task_row["mode"]
     rows.sort(
         key=lambda row: row.get("last_at") or row.get("started_at") or 0.0,
         reverse=True)
@@ -1039,6 +1040,7 @@ async def workflows_page(
         "workflows.html", request,
         user_email=await _email(engine, principal),
         workflows=rows,
+        background_auto_enabled=settings.background_auto_enabled(),
     )
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -1199,6 +1201,7 @@ async def workflow_detail_page(
         "task_view": is_task and (
             task is not None or running or task_row is not None),
         "task_status": status,
+        "task_mode": task_row["mode"] if task_row is not None else None,
         "task_text": task_text,
         "answer_html": answer_html,
         "task_session_pk": task.get("session_pk") if task is not None else None,

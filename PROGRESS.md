@@ -5,6 +5,27 @@
 
 ## Current State
 
+- F42 (background tasks: opt-in unattended auto mode) is implemented in
+  the working tree (commit pending; branched from local `main` at
+  `f6b2a16`). Auto is off unless `INVINCIBLE_BACKGROUND_AUTO=1`, and
+  every start/retry must send the literal `acknowledge_auto: true`.
+  Production: `settings.background_auto_enabled()`; the endpoint carries
+  `auto` through `_BACKGROUND_MODES`, validates switch + ack on both
+  start and Retry, and preserves auto in the new task record.
+  `core/background_tasks.py` accepts plan/manual/auto and passes
+  `unattended=(mode == "auto")` into `run_agent_turn`; `webchat_agent`
+  adds a direct auto branch that runs `prepare_staged_action` (denylist
+  first) then `execute_staged(record, executor, require_executor=True)` —
+  no pending row, no token, no approval event, and no server-host
+  fallback. The webchat auto path is untouched. UI: the Workflows form
+  hides auto unless the switch is on and shows a warning + ack checkbox;
+  Retry of an auto task re-asks; the detail/list pages show the mode.
+  Audit: `background_task.tool.executed` is metadata only (`workflow_id`,
+  `action`, `call_id`, `mode`, `ok`). Tests: 8 new (3 runner auto, 2
+  endpoint gates/success, 2 UI, 1 Retry auto); full suite 2351 passed /
+  11 skipped / 1 deselected (398.73s); `ruff check .` clean; clean-state
+  5/5 (build, tests, feature-list state, no artifacts, PROGRESS.md
+  updated).
 - F41 (shared per-call execution core) is committed as `b5276f8` +
   `367538d`, fast-forwarded into local `main` (`367538d`, ahead of
   `origin/main`, unpushed; branched from `684900a`; clean-state
@@ -1287,6 +1308,8 @@
    green on `main`; goldens 15/15 with fixtures untouched; full suite
    2343 passed / 11 skipped / 1 deselected; ruff clean; clean-state 5/5).
    Local `main` is ahead of `origin/main` and unpushed.
+   F42 (opt-in background auto) is implemented in the working tree; its
+   feature commit is the next push-sized action.
    The labelled eval ablation (`INVINCIBLE_RULE_*=0` vs unset, one rule
    at a time) is still blocked: no eval credentials in the environment
    and no server on `:8000`.

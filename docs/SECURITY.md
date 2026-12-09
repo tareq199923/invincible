@@ -571,6 +571,44 @@ model **before staging** — no row, token, or approval event — and
 execution boundary. A mutating background action can therefore never
 fall back to the server host.
 
+### 2.0e Unattended background auto mode (opt-in, F42)
+
+Background tasks also accept `mode: "auto"`, which skips the durable
+approval pause. It is off by default and requires **two independent
+consents**:
+
+- the server operator sets `INVINCIBLE_BACKGROUND_AUTO=1`; without it
+  the endpoint rejects auto and the Workflows page hides the option;
+- the account sends the literal JSON boolean `"acknowledge_auto": true`
+  on **every** start and **every** Retry. The UI shows a warning and a
+  checkbox. Retry is a new unattended run, so the previous consent does
+  not carry over.
+
+Auto executes through the same validation half as manual
+(`prepare_staged_action` runs the denylists first) and the same execution
+half with `require_executor=True`, so it can never run
+`execute_bash`/`write_file`/`edit_file`/`expose_port` on the server host.
+Computer-use tools remain agent-only and answer `unavailable` without a
+paired machine. No `pending_actions` row, token, or approval event is
+created; the fast `PendingActionStore` path used by webchat auto is
+deliberately not reused.
+
+Every auto execution writes one metadata-only audit row,
+`background_task.tool.executed` (`workflow_id`, `action`, `call_id`,
+`mode: "auto"`, `ok`; `resource_type=background_task`,
+`resource_id=workflow_id`). A blocked call writes the existing
+`background_task.tool.blocked` row. No audit row carries the command,
+path, arguments, or result. Stops, timeouts, the per-user cap,
+checkpoints, and the single-instance limit are unchanged.
+
+**Residual risk.** Without the approval pause, prompt injection or a
+misleading task can cause shell commands, file writes, or computer input
+with no human in the loop. Denylists are text-pattern speed bumps, not a
+sandbox. Enable auto only when every account is trusted (or on a
+single-user self-host), and keep `INVINCIBLE_AGENT_ROUTING=1` with a
+paired agent so mutations stay on the user's own machine. Public
+multi-tenant deployments should leave the switch off.
+
 ### 2.1 `execute_bash` denylist — full inventory
 
 Matched against the **full command string**, case-insensitive

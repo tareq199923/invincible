@@ -48,7 +48,7 @@ async def test_create_rejects_unknown_mode(client):
     owner = await _account(client, "records-mode@example.com")
     with pytest.raises(ValueError):
         await app.state.task_records.create_running(
-            "task-auto", user_id=owner["id"], mode="auto")
+            "task-yolo", user_id=owner["id"], mode="yolo")
 
 
 async def test_attach_session_is_owner_scoped(client):

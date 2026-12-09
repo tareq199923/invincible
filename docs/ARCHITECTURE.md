@@ -34,9 +34,11 @@ invincible/
 │   │                           realm only): page + new-chat + models JSON +
 │   │                           SSE stream (plan/manual/auto agent modes) +
 │   │                           approval endpoint for manual mode
-│   ├── tasks.py                POST /dashboard/background-tasks: start a plan-mode
-│   │                           background agent task (cookie realm only;
-│   │                           per-user running cap, no-provider 400)
+│   ├── tasks.py                POST /dashboard/background-tasks: start a plan /
+│   │                           manual / opt-in-auto background agent task
+│   │                           (cookie realm only; per-user running cap,
+│   │                           no-provider 400, auto needs the env switch
+│   │                           and acknowledge_auto)
 │   ├── mcp.py                  POST /mcp (JSON-RPC 2.0 dispatch, Bearer resource server)
 │   ├── oauth.py                Built-in OAuth 2.1 + PKCE authorization server
 │   │                           (/.well-known/oauth-*, /oauth/register|authorize|token|revoke;
@@ -86,11 +88,14 @@ invincible/
     │                           manual / auto modes): mode tool schemas, the
     │                           tool-call iteration, staged approvals via
     │                           ApprovalWaiter, agent-or-local execution
-    ├── background_tasks.py     Server-side plan-mode tasks: per-user registry
+    ├── background_tasks.py     Server-side background tasks (plan / manual /
+    │                           opt-in auto): per-user registry
     │                           (MAX_RUNNING_PER_USER), workflow events,
     │                           wall-clock timeout, cancellation cleanup —
     │                           uses the same prepare_chat + run_agent_turn
     │                           pipeline and the single router failover loop;
+    │                           auto passes unattended=True so mutations run
+    │                           only through execute_staged(require_executor=True);
     │                           closes the durable task record on every
     │                           terminal path
     ├── task_checkpoints.py     Durable per-tool-call checkpoints for background

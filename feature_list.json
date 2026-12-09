@@ -425,5 +425,12 @@
     "state": "passing",
     "title": "Shared per-call execution core in the live agent loop",
     "verification": "python -m json.tool feature_list.json && ruff check . && pytest tests/test_harness_rules.py tests/test_sse_golden.py"
+  },
+  {
+    "behavior": "background tasks gain an opt-in auto mode: INVINCIBLE_BACKGROUND_AUTO=1 enables it (default off) and every start/retry must send the literal acknowledge_auto: true; auto skips durable approvals but validates through the same denylists and executes mutations only through execute_staged(require_executor=True) on the paired machine, never the server host; the Workflows form shows a warning plus ack checkbox, Retry re-asks, a missing paired agent returns unavailable, and audit rows stay metadata-only (workflow_id, action, call_id, mode, ok)",
+    "id": "F42",
+    "state": "passing",
+    "title": "Background tasks: opt-in unattended auto mode",
+    "verification": "python -m json.tool feature_list.json && ruff check . && pytest tests/test_background_tasks.py tests/test_background_tasks_ui.py tests/test_task_records.py tests/test_webchat_agent.py"
   }
 ]

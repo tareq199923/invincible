@@ -1,13 +1,13 @@
 # invincible/core/background_tasks.py
-"""Cookie-realm background agent tasks (plan, or manual with approvals).
+"""Cookie-realm background agent tasks (plan, manual, or auto).
 
 A logged-in user can start a task that runs on the server without a
 browser attached. Every task goes through the SAME one-shot pipeline the
 dashboard webchat uses - ``chat_service.prepare_chat`` followed by
-``webchat_agent.run_agent_turn`` (plan, or manual with a durable
-approval seam) - hence the single ``router._iter_attempts`` failover
-loop - and persists its answer in a chat session whose id is the
-workflow id.
+``webchat_agent.run_agent_turn`` (plan, manual with a durable approval
+seam, or auto with the unattended direct path) - hence the single
+``router._iter_attempts`` failover loop - and persists its answer in a
+chat session whose id is the workflow id.
 
 Layering: pure ``core/`` business logic. The registry, stores, executor,
 approval store/waiter, and the pre-resolved ``byok`` tuple are injected
@@ -350,10 +350,7 @@ async def _execute_task(
     task_records=None,
 ) -> str:
     """Prepare the turn and consume ``run_agent_turn`` to completion."""
-    if mode not in ("plan", "manual"):
-        # D1: plan is read-only; manual adds durable approvals. `auto`
-        # has no background surface (and would execute on stage), so
-        # reject it here instead of letting a caller widen the surface.
+    if mode not in ("plan", "manual", "auto"):
         raise BackgroundTaskError(
             f"unsupported background task mode: {mode}")
     durable = None
@@ -398,12 +395,25 @@ async def _execute_task(
                     workflow_id, exc_info=True)
     checkpointer = _make_checkpointer(
         engine, principal, prepared, workflow_id)
+
+    async def _audit_turn(action: str, **meta):
+        # Auto executions are workflow-scoped audit rows. The existing
+        # manual blocked/approval rows keep their current shape.
+        if audit is None:
+            return
+        if action == "background_task.tool.executed":
+            payload = dict(meta.get("meta") or {})
+            payload["workflow_id"] = workflow_id
+            meta["meta"] = payload
+        await audit(action, **meta)
+
     stream = run_agent_turn(
         prepared, model=model, router=router,
         sessions=sessions, memory=memory, runs_store=runs_store,
         principal=principal, mode=mode,
         pending_store=pending_store, executor=executor,
-        waiter=waiter, durable=durable, audit=audit,
+        waiter=waiter, durable=durable, unattended=(mode == "auto"),
+        audit=_audit_turn,
         retrieval=retrieval, continuity=continuity,
         engine=engine, agent_platform=agent_platform,
         bus=harness_bus, checkpointer=checkpointer,
@@ -517,7 +527,9 @@ async def run_background_task(
     ``plan`` (the default) is read-only. ``manual`` adds the durable
     approval path: a mutating call parks in ``pending_actions`` and the
     task waits for its owner (``approval_store`` + the shared waiter).
-    ``auto`` is deliberately rejected by core (F35 D1).
+    ``auto`` runs mutating calls immediately through the unattended
+    direct path: denylists still run, and no action may execute locally
+    on the server host (the paired executor is required).
 
     The started event fires before preparation, so the dashboard shows
     the task immediately. Every terminal path emits exactly one

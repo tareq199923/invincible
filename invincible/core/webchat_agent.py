@@ -14,7 +14,9 @@ module adds the three agent modes on top of the SAME pipeline
   for the user's explicit browser approval before running. Reads run
   immediately (same posture as ``POST /mcp``).
 - ``auto``   - all tools run immediately, no approvals. Denylists still
-  enforced (a blocked action never stages, let alone runs).
+  enforced (a blocked action never stages, let alone runs). Background
+  tasks pass ``unattended=True`` so auto executes through the direct
+  paired-agent path and can never fall back to the server host.
 
 Execution locality mirrors ``POST /mcp`` exactly: with
 ``INVINCIBLE_AGENT_ROUTING=1`` confirmed work (and reads) dispatch to
@@ -846,6 +848,7 @@ async def run_agent_turn(
     executor,
     waiter: ApprovalWaiter,
     durable: DurableApprovalSource | None = None,
+    unattended: bool = False,
     audit=None,
     retrieval=None,
     continuity=None,
@@ -869,6 +872,12 @@ async def run_agent_turn(
     instead of staging in the fast ``PendingActionStore``. ``None``
     (webchat, ``/mcp``) keeps the existing browser approval flow
     byte-identically.
+
+    ``unattended`` (background auto): mutating tools in ``auto`` mode
+    validate and execute directly through ``execute_staged`` with
+    ``require_executor=True`` - no token, no pending row, no browser,
+    and no local fallback on the server host. Every other caller keeps
+    ``False`` and the existing auto path byte-identically.
     """
     tools = _TOOLS_BY_MODE[mode]
     agent_routed = executor is not None
@@ -1002,8 +1011,8 @@ async def run_agent_turn(
             call_id=item["call_id"], mode=mode,
             ctx_principal=principal,
             pending_store=pending_store, executor=executor,
-            waiter=waiter, durable=durable, audit=_audit,
-            outcome=outcome,
+            waiter=waiter, durable=durable, unattended=unattended,
+            audit=_audit, outcome=outcome,
             memory=memory, retrieval=retrieval,
             continuity=continuity, sessions=sessions,
             engine=engine,
@@ -1384,6 +1393,7 @@ async def _execute_call(
     ctx_principal: Principal, pending_store, executor,
     waiter: ApprovalWaiter, audit, outcome: dict,
     durable: DurableApprovalSource | None = None,
+    unattended: bool = False,
     memory=None, retrieval=None, continuity=None,
     sessions=None, engine=None,
 ):
@@ -1397,6 +1407,11 @@ async def _execute_call(
     With ``durable`` set (background tasks), the approval event is
     followed by ``"approval_resolved"`` (approve/deny) or
     ``"approval_timeout"``; no fast-path store is touched.
+
+    With ``unattended`` set (background auto), no approval is staged:
+    the call validates through the denylist and executes directly with
+    ``require_executor=True``, so it can never fall back to the server
+    host.
     """
     if name == "web_research":
         # F08: server-side through the caller's own provider - never
@@ -1444,6 +1459,32 @@ async def _execute_call(
         outcome["result"], outcome["ok"] = result, ok
         return
     # Mutating tools: validate first (denylist enforced, no token on hit).
+    if unattended and mode == "auto":
+        # Background auto: no token, no pending row, no browser. The
+        # action validates through the SAME gate as manual, then runs
+        # through the SAME execution half with require_executor=True -
+        # so it can never fall back to the server host.
+        try:
+            record = tool_executor.prepare_staged_action(
+                name, tool_executor.staged_call_args(name, args))
+        except tool_executor.ToolBlocked as e:
+            await audit("background_task.tool.blocked",
+                        meta={"action": name, "call_id": call_id})
+            outcome["result"] = {"status": "blocked",
+                                 "error": f"Blocked: {e}"}
+            outcome["ok"] = False
+            return
+        except ValueError as e:
+            outcome["result"] = {"status": "error", "error": str(e)}
+            outcome["ok"] = False
+            return
+        result = await tool_executor.execute_staged(
+            record, executor, require_executor=True)
+        await audit("background_task.tool.executed",
+                    meta={"action": name, "call_id": call_id,
+                          "mode": "auto", "ok": _result_ok(result)})
+        outcome["result"], outcome["ok"] = result, _result_ok(result)
+        return
     if durable is not None:
         # F35 slow path: validate, park in `pending_actions`, wait for
         # the owner, then execute through the ONE shared runner. The

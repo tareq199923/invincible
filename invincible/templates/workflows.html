@@ -14,9 +14,10 @@ account's events are shown.</p>
   <h3>Start a background task</h3>
   <p class="muted">Plan runs read-only on the server. Manual can also
   request machine-mutating actions: each one waits for your approval and
-  runs only on your paired machine. Mutating actions need
+  runs only on your paired machine. Auto runs tools without asking, and
+  also only on your paired machine. Mutating actions need
   <code>INVINCIBLE_AGENT_ROUTING=1</code> and a connected agent; reads
-  work in both modes.</p>
+  work in every mode.</p>
   <form id="background-task-form"
         data-endpoint="/dashboard/background-tasks">
     <label for="background-task-input">Task</label>
@@ -28,8 +29,20 @@ account's events are shown.</p>
       <select id="background-task-mode" name="mode">
         <option value="plan" selected>Plan (read-only)</option>
         <option value="manual">Manual (approve mutating actions)</option>
+        {% if background_auto_enabled %}
+        <option value="auto">Auto (run tools without asking)</option>
+        {% endif %}
       </select>
     </div>
+    {% if background_auto_enabled %}
+    <div class="task-auto-warning" id="background-task-auto" hidden>
+      <p class="approval-warning">Auto runs mutating tools as soon as the
+      model asks, with no approval prompt. They still run only on your
+      paired machine.</p>
+      <label><input type="checkbox" id="background-task-auto-ack">
+      I understand this task will act without asking.</label>
+    </div>
+    {% endif %}
     <div class="task-form-row">
       <span class="muted char-counter" id="background-task-counter">0 / 8000</span>
       <button type="submit" id="background-task-submit">Start task</button>
@@ -50,6 +63,7 @@ account's events are shown.</p>
     <td>
       {% if w.workflow_id.startswith('task-') %}
       <span class="status-badge status-{{ w.task_status | replace(' ', '-') }}">{{ w.task_status }}</span>
+      {% if w.mode %}<span class="muted task-status-summary">{{ w.mode }} mode</span>{% endif %}
       {% if w.approval_count %}<span class="muted task-status-summary"><a href="/dashboard/approvals">{{ w.approval_count }} awaiting approval</a></span>{% endif %}
       {% if w.latest_summary %}<span class="muted task-status-summary">{{ w.latest_summary }}</span>{% endif %}
       {% elif w.latest_summary %}{{ w.latest_summary }}

@@ -8,13 +8,20 @@
   <div class="task-result-head">
     <h3>Background task</h3>
     <span class="status-badge status-{{ task_status | replace(' ', '-') }}">{{ task_status }}</span>
+    {% if task_mode %}<span class="muted task-mode">{{ task_mode }} mode</span>{% endif %}
     {% if can_cancel %}
     <button type="button" class="task-stop"
             data-cancel-workflow="{{ workflow_id }}">Stop task</button>
     {% endif %}
     {% if can_retry %}
+    {% if task_mode == 'auto' %}
+    <label class="task-auto-ack"><input type="checkbox"
+           id="background-task-retry-ack"> I understand this retry will
+    act without asking.</label>
+    {% endif %}
     <button type="button" class="task-retry"
-            data-retry-workflow="{{ workflow_id }}">Retry task</button>
+            data-retry-workflow="{{ workflow_id }}"
+            data-retry-mode="{{ task_mode or '' }}">Retry task</button>
     {% endif %}
   </div>
 
