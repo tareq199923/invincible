@@ -951,6 +951,65 @@ async def run_agent_turn(
         return 503, {"error": {"message": "gateway error",
                                "type": "gateway_error"}}
 
+    def _invalid_call_outcome(item: dict) -> dict | None:
+        """Canned error outcome for an unusable call, or ``None``.
+
+        Single owner of the two pre-execution rejection shapes: invalid
+        JSON arguments and an unknown tool name. Neither announces a
+        ``tool_call`` event, so callers validate before announcing.
+        """
+        fname = item["name"]
+        if not item["valid_args"]:
+            hint = harness_tools.expected_args_hint(fname)
+            return {
+                "result": {
+                    "status": "error",
+                    "error": (
+                        f"Tool arguments for '{fname}' were "
+                        f"not valid JSON.{hint}"
+                    ) if fname else (
+                        "Tool arguments were not valid JSON."
+                    ),
+                },
+                "ok": False,
+            }
+        if fname not in (
+            READ_ONLY_TOOLS + MUTATING_TOOLS
+            + ALL_DATA_TOOLS + AGENT_ONLY_TOOLS
+        ):
+            valid = ", ".join(
+                harness_tools.webchat_names_for_mode(mode))
+            return {
+                "result": {
+                    "status": "error",
+                    "error": f"Unknown tool: {fname}. "
+                             f"Valid tools: {valid}.",
+                },
+                "ok": False,
+            }
+        return None
+
+    async def _run_parsed_call(item: dict, outcome: dict):
+        """Pump one validated call through the single execution path.
+
+        The only ``_execute_call`` wiring in the turn: the parallel-read
+        batch and the sequential branch both iterate this generator.
+        Callers own announcement and bookkeeping; events are yielded
+        live so sequential approvals keep their ordering.
+        """
+        async for ev_name, ev_data in _execute_call(
+            item["name"], item["args"],
+            call_id=item["call_id"], mode=mode,
+            ctx_principal=principal,
+            pending_store=pending_store, executor=executor,
+            waiter=waiter, durable=durable, audit=_audit,
+            outcome=outcome,
+            memory=memory, retrieval=retrieval,
+            continuity=continuity, sessions=sessions,
+            engine=engine,
+        ):
+            yield ev_name, ev_data
+
     rule_on = {
         rule.id: settings.harness_rule_enabled(rule.id)
         for rule in harness_rules.RULES
@@ -1101,16 +1160,8 @@ async def run_agent_turn(
                 async def _execute_read_call(item, batch_semaphore):
                     outcome: dict = {}
                     async with batch_semaphore:
-                        async for _event_name, _event_data in _execute_call(
-                            item["name"], item["args"],
-                            call_id=item["call_id"], mode=mode,
-                            ctx_principal=principal,
-                            pending_store=pending_store, executor=executor,
-                            waiter=waiter, durable=durable, audit=_audit,
-                            outcome=outcome,
-                            memory=memory, retrieval=retrieval,
-                            continuity=continuity, sessions=sessions,
-                            engine=engine,
+                        async for _event_name, _event_data in (
+                            _run_parsed_call(item, outcome)
                         ):
                             pass
                     return outcome
@@ -1124,49 +1175,15 @@ async def run_agent_turn(
                 for item in parsed_calls:
                     fname = item["name"]
                     fargs = item["args"]
-                    if not item["valid_args"]:
-                        hint = harness_tools.expected_args_hint(fname)
-                        outcome = {
-                            "result": {
-                                "status": "error",
-                                "error": (
-                                    f"Tool arguments for '{fname}' were "
-                                    f"not valid JSON.{hint}"
-                                ) if fname else (
-                                    "Tool arguments were not valid JSON."
-                                ),
-                            },
-                            "ok": False,
-                        }
-                    elif fname not in (
-                        READ_ONLY_TOOLS + MUTATING_TOOLS
-                        + ALL_DATA_TOOLS + AGENT_ONLY_TOOLS
-                    ):
-                        valid = ", ".join(
-                            harness_tools.webchat_names_for_mode(mode))
-                        outcome = {
-                            "result": {
-                                "status": "error",
-                                "error": f"Unknown tool: {fname}. "
-                                         f"Valid tools: {valid}.",
-                            },
-                            "ok": False,
-                        }
-                    else:
+                    outcome = _invalid_call_outcome(item)
+                    if outcome is None:
                         yield "tool_call", {
                             "call_id": item["call_id"], "name": fname,
                             "summary": summarize_call(fname, fargs),
                         }
                         outcome = {}
-                        async for ev_name, ev_data in _execute_call(
-                            fname, fargs, call_id=item["call_id"], mode=mode,
-                            ctx_principal=principal,
-                            pending_store=pending_store, executor=executor,
-                            waiter=waiter, durable=durable, audit=_audit,
-                            outcome=outcome,
-                            memory=memory, retrieval=retrieval,
-                            continuity=continuity, sessions=sessions,
-                            engine=engine,
+                        async for ev_name, ev_data in _run_parsed_call(
+                            item, outcome,
                         ):
                             yield ev_name, ev_data
                     outcomes.append(outcome)

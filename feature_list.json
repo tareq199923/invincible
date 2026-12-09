@@ -418,5 +418,12 @@
     "state": "passing",
     "title": "F39 follow-ups",
     "verification": "python -m json.tool feature_list.json && ruff check . && pytest tests/test_harness_rules.py tests/test_sse_golden.py"
+  },
+  {
+    "behavior": "the per-call execution wiring in run_agent_turn exists once: a turn-local helper pumps every validated call through _execute_call with the same context arguments for both the parallel-read batch and the sequential path, and one pure helper owns the invalid-JSON and unknown-tool outcomes; event names, order and payloads, approval timing, validation outcomes, rule gates, firing logs, persistence and the 15 golden SSE traces stay byte-identical, and the production diff is confined to invincible/core/webchat_agent.py",
+    "id": "F41",
+    "state": "active",
+    "title": "Shared per-call execution core in the live agent loop",
+    "verification": "python -m json.tool feature_list.json && ruff check . && pytest tests/test_harness_rules.py tests/test_sse_golden.py"
   }
 ]
