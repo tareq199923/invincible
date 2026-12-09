@@ -5,6 +5,24 @@
 
 ## Current State
 
+- F41 (shared per-call execution core) is committed on branch
+  `refactor-shared-execution-core` as `b5276f8` (not pushed, not merged;
+  branched from local `main` at `684900a`; clean-state 5/5: build, tests,
+  feature-list state, no artifacts, PROGRESS.md updated). Behavior-
+  preserving extraction in `core/webchat_agent.py` only (+65/−48): a
+  turn-local `_run_parsed_call(item, outcome)` now holds the single
+  `_execute_call` wiring (same 12 context arguments) used by both the
+  parallel-read batch and the sequential branch, and a pure
+  `_invalid_call_outcome(item)` owns the invalid-JSON and unknown-tool
+  outcome shapes verbatim. Announcement order stays per-branch (parallel:
+  all calls before execution; sequential: after validation, before
+  execution); invalid/unknown calls still emit no `tool_call`; sequential
+  events still yield live so manual approvals precede the waiter block;
+  `_execute_call`, rule gates, logs, persistence and tool sets untouched.
+  Verification: goldens 15/15 with fixtures byte-identical (`git status
+  tests/golden` empty), rules 27/27, combined 42 passed (10.80s), `ruff
+  check .` clean, full suite 2343 passed / 11 skipped / 1 deselected
+  (673.15s) — exactly the F40 baseline. No eval/ablation changes.
 - F40 (F39 follow-ups, tests and docs only) is committed on branch
   `harness-rule-switches` as `f731cf8` (docs + feature entry) and
   `f567e30` (tests + fixture 08), not pushed or merged (clean-state
@@ -1261,21 +1279,22 @@
    Option A) is committed/pushed as `bb170ae` (2301 passed / 11 skipped;
    slow wheel test passed; ruff clean; clean-state 5/5).
    F38 golden SSE traces were fast-forwarded into local `main`
-   (`b5d1cad`, 15/15 untouched), and F39 ablation switches are committed
-   on `harness-rule-switches` as `47aa508` (25 new tests 3/3; golden
-   15/15 with no env and with all five switches `1`; five gate mutations
-   each caught; full suite 2341 passed / 11 skipped; ruff clean;
-   clean-state 5/5), not pushed or merged. F39 follow-ups (F40) are
-   committed on the same branch as `f731cf8` + `f567e30` (docs placement,
-   identical-command guard-vs-cap tests, golden 08 placeholder + live
-   list assertion; 42 passed 3/3; full suite 2343 passed / 11 skipped;
-   ruff clean; clean-state 5/5), not pushed or merged.
-   **Next concrete action:** review and land `harness-rule-switches`
-   (F39 + F40), then use the switches for a labelled eval ablation
-   (`INVINCIBLE_RULE_*=0` vs unset, one rule at a time) before the live
-   agent-loop refactor (shared execution core, context masking, argument
-   repair, one merged loop guard), running `pytest tests/test_sse_golden.py`
-   before and after each slice so any browser-facing drift fails loudly.
+   (`b5d1cad`), and F39/F40 were fast-forwarded into local `main` as
+   `684900a` (F41's base; 42 focused tests green on `main`, full suite
+   2343 passed / 11 skipped). F41 is committed on
+   `refactor-shared-execution-core` as `b5276f8` (goldens 15/15 with
+   fixtures untouched; 42 focused passed; full suite 2343 passed / 11
+   skipped / 1 deselected; ruff clean; clean-state 5/5), not pushed or
+   merged. Local `main` is 7 commits ahead of `origin/main` and unpushed.
+   The labelled eval ablation (`INVINCIBLE_RULE_*=0` vs unset, one rule
+   at a time) is still blocked: no eval credentials in the environment
+   and no server on `:8000`.
+   **Next concrete action:** review and land `refactor-shared-execution-core`
+   (F41), and run the eval ablation once a throwaway eval account with a
+   provider key and a live server exist. Only after that baseline should
+   the behavior-changing slices (context masking, argument repair, one
+   merged loop guard) start, running `pytest tests/test_sse_golden.py`
+   before and after each so any browser-facing drift fails loudly.
    0.5.x holdouts are reached by the README/docs "No such command
    'connect'" callout until they upgrade once; from 0.6.1 on, the passive
    notice takes over.
