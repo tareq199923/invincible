@@ -5,9 +5,9 @@
 
 ## Current State
 
-- F42 (background tasks: opt-in unattended auto mode) is implemented in
-  the working tree (commit pending; branched from local `main` at
-  `f6b2a16`). Auto is off unless `INVINCIBLE_BACKGROUND_AUTO=1`, and
+- F42 (background tasks: opt-in unattended auto mode) is committed as
+  `ca7ddef` (branched from local `main` at `f6b2a16`; unpushed). Auto is
+  off unless `INVINCIBLE_BACKGROUND_AUTO=1`, and
   every start/retry must send the literal `acknowledge_auto: true`.
   Production: `settings.background_auto_enabled()`; the endpoint carries
   `auto` through `_BACKGROUND_MODES`, validates switch + ack on both
@@ -1308,8 +1308,8 @@
    green on `main`; goldens 15/15 with fixtures untouched; full suite
    2343 passed / 11 skipped / 1 deselected; ruff clean; clean-state 5/5).
    Local `main` is ahead of `origin/main` and unpushed.
-   F42 (opt-in background auto) is implemented in the working tree; its
-   feature commit is the next push-sized action.
+   F42 (opt-in background auto) is committed as `ca7ddef`; pushing local
+   `main` is the next push-sized action.
    The labelled eval ablation (`INVINCIBLE_RULE_*=0` vs unset, one rule
    at a time) is still blocked: no eval credentials in the environment
    and no server on `:8000`.
