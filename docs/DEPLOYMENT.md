@@ -117,11 +117,16 @@ service and prompts for the required secrets.
 3. Create `invincible_migrate` (schema owner) and `invincible_app` (CRUD
    only) **in SQL as the project owner** (`neondb_owner`), adapting
    `docker/db-init/01-roles.sh`. Roles created through the Neon Console or
-   API are members of `neon_superuser` and are not least-privilege. If the
-   migration role cannot `CREATE EXTENSION`, pre-create `pg_trgm` once as
-   the owner. If Neon refuses the ownership transfer, keep `neondb_owner`
-   as the migration role — it is only used by the one `db upgrade` — and
-   create only `invincible_app` in SQL.
+   API are members of `neon_superuser` and are not least-privilege. Create
+   the roles **before the first migration** so the script's
+   `ALTER DEFAULT PRIVILEGES` covers every table the migration creates.
+   If the migration role cannot `CREATE EXTENSION`, pre-create `pg_trgm`
+   once as the owner. If Neon refuses the ownership transfer, keep
+   `neondb_owner` as the migration role — it is only used by the one
+   `db upgrade` — and create only `invincible_app` in SQL; in that case
+   the default-privilege lines must say `FOR ROLE neondb_owner`, and if
+   the schema already exists, grant the same privileges on existing
+   tables and sequences too.
 4. Point both DSNs at the **same database**. Startup calls
    `create_all_from_metadata`; if the runtime DSN is unmigrated, that
    attempt runs as the CRUD-only role and fails with a permission error.
