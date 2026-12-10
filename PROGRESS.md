@@ -6,7 +6,8 @@
 ## Current State
 
 - F42 (background tasks: opt-in unattended auto mode) is committed as
-  `ca7ddef` (branched from local `main` at `f6b2a16`; unpushed). Auto is
+  `ca7ddef`, pushed to `origin/main` as `4e85f59` (with the PROGRESS
+  docs commit), and the `Tests` workflow is green on `4e85f59`. Auto is
   off unless `INVINCIBLE_BACKGROUND_AUTO=1`, and
   every start/retry must send the literal `acknowledge_auto: true`.
   Production: `settings.background_auto_enabled()`; the endpoint carries
@@ -1289,7 +1290,6 @@
   migration `0019`; `docs/BACKGROUND_TASKS.md` says so. Clean-state
   checklist 5/5 — build, tests, artifacts, feature-list state, and clean
   commit all pass; CI is green on `0a45f2a`.
-- F30 (`planned`): embedding/semantic retrieval backend. Not started.
 - F29 (`passing`): per-account Workflows dashboard timeline.
 
 ## Next Steps
@@ -1307,9 +1307,8 @@
    and fast-forwarded into local `main` (`367538d`; 42 focused tests
    green on `main`; goldens 15/15 with fixtures untouched; full suite
    2343 passed / 11 skipped / 1 deselected; ruff clean; clean-state 5/5).
-   Local `main` is ahead of `origin/main` and unpushed.
-   F42 (opt-in background auto) is committed as `ca7ddef`; pushing local
-   `main` is the next push-sized action.
+   Local `main` is in sync with `origin/main` at `4e85f59` (F42 + docs
+   push; `Tests` workflow green).
    The labelled eval ablation (`INVINCIBLE_RULE_*=0` vs unset, one rule
    at a time) is still blocked: no eval credentials in the environment
    and no server on `:8000`.
@@ -1333,10 +1332,10 @@
    confirm the listening/speaking poses read well; the transport and
    pose logic are covered hermetically. F26's click-through and
    multi-monitor glide-vs-click checks are also still live-only.
-3. F05 is closed as the lexical retrieval seam hardening. The vector /
-   embedding half is tracked as F30 (`planned`): flip it to `active`
-   when you want a real semantic candidate branch (pgvector column +
-   BYOK embeddings provider + blended scoring).
+3. F05 is closed as the lexical retrieval seam hardening, and F30
+   (embedding/semantic retrieval) was dropped by decision on 2026-12-10:
+   retrieval stays lexical only, with no pgvector or embeddings backend
+   planned.
 4. `open_url` has no wait: a launch wait there is the symmetric
    follow-up (reuse `_open_wait_result` + the look selector), if the
    repeat-app plan calls for it.
