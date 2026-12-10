@@ -5,6 +5,13 @@
 
 ## Current State
 
+- 0.6.4 release prepared 2026-12-10: version bump in
+  `invincible/__init__.py` committed as `00dc20f`, tag `v0.6.4` pushed.
+  The Release workflow built sdist + wheel (twine check + the packaging
+  smoke test green, artifacts uploaded); **PyPI publish is pending** the
+  manual `publish=true` dispatch against the tag. This release carries
+  F41 (shared execution core) and F42 (opt-in background auto), plus the
+  F30 drop and docs.
 - F42 (background tasks: opt-in unattended auto mode) is committed as
   `ca7ddef`, pushed to `origin/main` as `4e85f59` (with the PROGRESS
   docs commit), and the `Tests` workflow is green on `4e85f59`. Auto is
@@ -1307,9 +1314,9 @@
    and fast-forwarded into local `main` (`367538d`; 42 focused tests
    green on `main`; goldens 15/15 with fixtures untouched; full suite
    2343 passed / 11 skipped / 1 deselected; ruff clean; clean-state 5/5).
-   Local `main` is in sync with `origin/main` (F42 landed via
-   `ca7ddef`→`4e85f59`; `Tests` green on `4e85f59`; the F30 drop + notes
-   follow-up is `046f6e2`).
+   Local `main` is in sync with `origin/main` at `00dc20f` (F42, the F30
+   drop, and the 0.6.4 version bump; tag `v0.6.4` pushed; Release build
+   green).
    The labelled eval ablation (`INVINCIBLE_RULE_*=0` vs unset, one rule
    at a time) is still blocked: no eval credentials in the environment
    and no server on `:8000`.
