@@ -127,7 +127,7 @@ Fixture semantics (`tests/conftest.py`):
 | `core/projection.py`, `core/memory_projection.py` | Continuity-graph and memory-graph projections (graph endpoint + dashboard views) |
 | `core/url_safety.py` | SSRF guards for user-supplied provider URLs |
 | `core/provider_catalog.py` | Operator-supplied provider constants (never user input) |
-| `Dockerfile`, `Procfile`, `railway.json` | Remote deployment: container/platform start commands (`0.0.0.0:$PORT`, proxy headers) + `/health` healthcheck |
+| `Dockerfile`, `Procfile`, `railway.json`, `render.yaml` | Remote deployment: container/platform start commands (`0.0.0.0:$PORT`, proxy headers) + `/health` healthcheck |
 | `cli.py` | Click CLI: setup/start(+tunnel)/login(device flow)/agent/doctor/dev-db/db/secret/oauth/api-key/users |
 | `compat/common.py`, `compat/anthropic.py`, `compat/responses.py` | Protocol-neutral internal message model; Anthropic and Responses translators/SSE |
 | `models/anthropic.py`, `models/responses.py` | Lenient request models (unknown fields ignored) |

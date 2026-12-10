@@ -39,14 +39,14 @@ Generate every secret **per environment** — never reuse a dev value.
 | Variable | Required | Purpose |
 |---|---|---|
 | `INVINCIBLE_DB_URL` | **yes** | Runtime DSN. Connect as the CRUD-only role (§4). The server refuses to start without it |
-| `INVINCIBLE_MIGRATE_DB_URL` | recommended | Schema-owner DSN used **only** by the one `db upgrade` the image runs at startup. Without it that migration runs as the runtime role (fine for single-role/self-host deploys, wrong for the two-role model) |
+| `INVINCIBLE_MIGRATE_DB_URL` | **yes for the two-role model** | Schema-owner DSN used **only** by the one `db upgrade` the image runs at startup. Without it that migration runs as the runtime role (fine for single-role/self-host deploys, wrong for the two-role model) |
 | `INVINCIBLE_OWNER_SECRET` | **yes** | Signs account browser sessions (dashboard login, OAuth consent). Unset ⇒ every browser surface fails closed: no login, no consent |
 | `INVINCIBLE_CREDENTIAL_KEY` | **yes** | Fernet key that encrypts stored BYOK provider credentials. Generate with `invincible secret credential-key`, **back it up**: losing it makes every saved provider key undecryptable, and startup warns loudly when it is missing |
 | `INVINCIBLE_AGENT_ROUTING` | **yes on any public deployment** | `1` routes confirmed tool execution to each user's own paired agent. Unset, tools execute on the **server host** under the server's privileges — correct only for a one-person self-host, indefensible when strangers can register ([SECURITY.md](SECURITY.md) §10) |
 | `INVINCIBLE_BACKGROUND_AUTO` | optional (**leave off for public multi-tenant**) | `1` enables unattended `auto` background tasks on `/dashboard/workflows`; each start/retry also needs `acknowledge_auto: true`. Mutations still require the paired agent, never the server host, and denylists still run. Auto removes the human approval gate, so enable it only when all accounts are trusted ([SECURITY.md](SECURITY.md) §2.0e) |
 | `INVINCIBLE_PERSIST_PENDING_ACTIONS` | optional | Set it so staged `execute_bash`/`write_file` approvals survive a restart instead of being orphaned (memory-only by default) |
 | `INVINCIBLE_GITHUB_CLIENT_ID` / `_SECRET` | optional | Enables GitHub login. Register `<public base URL>/auth/github/callback` as the app's callback URL; both must be set |
-| `PORT` | platform-defined | Railway/Heroku-style platforms inject it; the container command binds it |
+| `PORT` | platform-defined | Render, Railway, and Heroku-style platforms inject it; the container command binds it, defaulting to 8000 when unset |
 
 Everything else (`INVINCIBLE_MEMORY*`, `INVINCIBLE_RELAY*`,
 `INVINCIBLE_COMPRESSION*`, `INVINCIBLE_CONTINUITY`, …) is an optional
@@ -62,7 +62,8 @@ platform requires otherwise.
 - **`Dockerfile`** (generic container / Azure Container Apps):
   `invincible db upgrade` (against `INVINCIBLE_MIGRATE_DB_URL` when set),
   then
-  `uvicorn invincible.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips '*'`.
+  `uvicorn invincible.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips '*'`
+  (Render injects `PORT=10000`; 8000 is the local `docker run` fallback).
 - **`railway.json`**: `preDeployCommand` runs `invincible db upgrade`
   (against `INVINCIBLE_MIGRATE_DB_URL` when set) before each deploy goes
   live, because Railway's `startCommand` replaces the Dockerfile `CMD` and
@@ -87,6 +88,109 @@ Why those flags matter:
 Health endpoints (unauthenticated, cheap): `GET /health` →
 `{"service": "Invincible", "status": "ok", "version": …}`, plus `HEAD /`
 (the base-URL probe some clients send first).
+
+---
+
+## 3a. Render + Neon (free tier)
+
+A zero-cost reference deployment: Render runs the shipped `Dockerfile` as a
+Free web service and Neon hosts PostgreSQL. It is fine for one user or an
+evaluation; neither free tier is production-grade, and Render says so
+explicitly. The checked-in `render.yaml` is the source of truth for the
+service and prompts for the required secrets.
+
+### Neon
+
+1. Create a Neon project and copy **both** connection strings: the
+   **pooled** host (contains `-pooler`) and the **direct** host.
+2. Rewrite them for SQLAlchemy + asyncpg. Neon prints
+   `?sslmode=require&channel_binding=require`; asyncpg accepts neither as a
+   connect keyword. Use `ssl=require` and drop `channel_binding`:
+
+   | Use | URL shape |
+   |---|---|
+   | Runtime (`INVINCIBLE_DB_URL`) | `postgresql+asyncpg://USER:PASSWORD@ep-xxx-pooler.REGION.aws.neon.tech/neondb?ssl=require` |
+   | Migrations (`INVINCIBLE_MIGRATE_DB_URL`) | the same with the **direct** host (no `-pooler`) |
+
+   Keep `+asyncpg` in both; the server does not normalize a bare
+   `postgresql://` URL. URL-encode the password.
+3. Create `invincible_migrate` (schema owner) and `invincible_app` (CRUD
+   only) **in SQL as the project owner** (`neondb_owner`), adapting
+   `docker/db-init/01-roles.sh`. Roles created through the Neon Console or
+   API are members of `neon_superuser` and are not least-privilege. If the
+   migration role cannot `CREATE EXTENSION`, pre-create `pg_trgm` once as
+   the owner. If Neon refuses the ownership transfer, keep `neondb_owner`
+   as the migration role — it is only used by the one `db upgrade` — and
+   create only `invincible_app` in SQL.
+4. Point both DSNs at the **same database**. Startup calls
+   `create_all_from_metadata`; if the runtime DSN is unmigrated, that
+   attempt runs as the CRUD-only role and fails with a permission error.
+
+### Render
+
+1. Create a Blueprint from this repository; `render.yaml` supplies the
+   Docker runtime, `plan: free`, `/health`, one instance, and the env
+   names. Choose a Render region near the Neon project before the first
+   deploy (it cannot be changed later). Set the required `sync: false`
+   values in the dashboard and add the optional GitHub pair there too if
+   you want GitHub login.
+2. `INVINCIBLE_AGENT_ROUTING=1` and
+   `INVINCIBLE_PERSIST_PENDING_ACTIONS=1` are already set by the
+   blueprint. Add the custom domain and, if GitHub login is enabled, the
+   `https://<domain>/auth/github/callback` callback.
+3. No Pre-Deploy Command is available on the free plan, so the container
+   runs `invincible db upgrade` before **every** start — every wake from
+   spin-down, not just every deploy. That is deliberate; it adds a little
+   cold-start time and Neon compute.
+
+### Free-tier limits
+
+| | Render Free web service | Neon Free plan |
+|---|---|---|
+| Compute | 0.1 CPU / 512 MB | 0.25 CU minimum (autoscaling to 2 CU) |
+| Idle | spins down after 15 min without inbound HTTP/WS; ~1 min to wake | scale-to-zero after 5 min; cannot disable |
+| Monthly | 750 instance hours per workspace | 100 CU-hours per project (~400 h at 0.25 CU) |
+| Data | ephemeral filesystem; outbound bandwidth counted | 1 GB storage (20 GB/account), 5 GB egress/project |
+| Recovery | may restart at any time; two rollbacks | 6 h restore window, 1 manual snapshot |
+
+- **A paired agent keeps Render awake.** The agent's `WS /agent/ws`
+  heartbeat (20 s) or long-poll loop is inbound traffic, so the service
+  never spins down and burns the full 750 hours. That fits a 730-hour
+  month, but leaves no headroom for a second free service.
+- **Neon exhausts first if the database never idles.** An always-awake
+  database at 0.25 CU uses the 100 CU-hours in ~400 hours (about 17 days),
+  and the project's compute is suspended until the next billing period.
+  Egress exhaustion suspends it too. Both take the app down until the
+  quota resets or you upgrade.
+- **0.1 CPU is slow.** Argon2id logins and SSE streaming share one tenth
+  of a core. Fine for one user, not a team.
+- **Restarts lose process state.** Provider cooldowns, the agent registry,
+  tunnels, and running background tasks are in memory (§5);
+  `INVINCIBLE_PERSIST_PENDING_ACTIONS=1` only preserves staged approvals.
+  Interrupted background tasks can be retried from the dashboard.
+- **Render may suspend the service** for an uncommonly high volume of
+  service-initiated outbound traffic (external APIs, external databases).
+  An AI gateway is exactly that shape; treat this as a real risk.
+
+### Moving off the free tier
+
+Keep `numInstances: 1` and no autoscaling when you upgrade — the
+single-instance invariants in §5 still apply. On Render, move to a paid
+instance type for CPU/RAM and an always-on service; on Neon, move to a
+paid plan for compute, storage, and a longer restore window. Keep the
+runtime DSN on the pooled host and migrations on the direct host.
+
+### Cutover from Railway (or another host)
+
+1. **Stop the old instance first** — two gateways against one database
+   break the single-instance invariants (cooldowns, agent registry,
+   approvals).
+2. Move data with `pg_dump`/`pg_restore` over Neon's **direct** host.
+3. Keep `INVINCIBLE_CREDENTIAL_KEY` byte-identical; a new key makes every
+   stored BYOK credential undecryptable. Changing
+   `INVINCIBLE_OWNER_SECRET` invalidates every browser session.
+4. Repoint the custom domain (Cloudflare CNAME, DNS-only) and the GitHub
+   OAuth callback, then verify `GET /health`, `HEAD /`, and one login.
 
 ---
 
@@ -199,6 +303,8 @@ this is the operational version.
       restore tested once.
 - [ ] Two roles created (`invincible_migrate`, `invincible_app`) with the
       grants from `docker/db-init/01-roles.sh`; password auth enforced.
+      On Neon, create them in SQL — Console/API roles inherit
+      `neon_superuser` (§3a).
 - [ ] PostgreSQL has `pg_trgm` available; it is enabled (or an admin is
       ready to pre-create it) before `invincible db upgrade` reaches 0016.
 - [ ] All secrets generated for this environment and stored in the

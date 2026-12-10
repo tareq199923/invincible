@@ -1,0 +1,55 @@
+# Render Blueprint for the free-tier path: Render web service + Neon Postgres.
+# Setup, Neon URL rewriting, the two-role caveats, and the free-tier limits
+# are in docs/DEPLOYMENT.md §3a.
+#
+# Single instance by design: provider cooldowns, the agent registry, staged
+# approvals, and the tunnel registry are process-local. Do not add replicas
+# or autoscaling, including after upgrading the plan.
+services:
+  - type: web
+    name: invincible
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    # Pick the region nearest your Neon project before the first deploy
+    # (Render cannot change it later); the default is oregon.
+    # region: frankfurt
+    # Free is fixed at one instance; keep this at 1 on a paid plan too.
+    numInstances: 1
+    healthCheckPath: /health
+    # Give uvicorn time to drain SSE streams and agent long-polls on SIGTERM
+    # (default is 30s).
+    maxShutdownDelaySeconds: 120
+    envVars:
+      # Neon pooled host (ends in "-pooler"), rewritten to ?ssl=require.
+      - key: INVINCIBLE_DB_URL
+        sync: false
+      # Neon direct host (no "-pooler"): the schema-owner DSN. Required for
+      # migrations under the two-role model; the direct connection keeps
+      # schema changes off PgBouncer's transaction pooling.
+      - key: INVINCIBLE_MIGRATE_DB_URL
+        sync: false
+      # Signs account browser sessions. Back it up; rotating it logs out
+      # every browser session.
+      - key: INVINCIBLE_OWNER_SECRET
+        sync: false
+      # Fernet key for stored BYOK provider credentials. Generate with
+      # `invincible secret credential-key` and back it up: losing it makes
+      # every saved provider key undecryptable.
+      - key: INVINCIBLE_CREDENTIAL_KEY
+        sync: false
+      # Public deployment: confirmed tool calls run on each user's own
+      # paired agent, never on the Render host.
+      - key: INVINCIBLE_AGENT_ROUTING
+        value: "1"
+      # Free services restart on every wake; keep staged approvals durable.
+      - key: INVINCIBLE_PERSIST_PENDING_ACTIONS
+        value: "1"
+      # Optional GitHub login. Add BOTH variables in the Render dashboard
+      # if you want it (the login button is hidden when the ID is unset,
+      # but an empty string still shows it). The OAuth callback is
+      # https://<domain>/auth/github/callback.
+      # - key: INVINCIBLE_GITHUB_CLIENT_ID
+      #   sync: false
+      # - key: INVINCIBLE_GITHUB_CLIENT_SECRET
+      #   sync: false

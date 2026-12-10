@@ -32,4 +32,8 @@ EXPOSE 8000
 # set (two-role production topology); otherwise the runtime DSN is used, as
 # in single-role/self-host deploys. The assignment is scoped to `db upgrade`
 # only - uvicorn always serves on INVINCIBLE_DB_URL.
-CMD ["sh", "-c", "INVINCIBLE_DB_URL=\"${INVINCIBLE_MIGRATE_DB_URL:-$INVINCIBLE_DB_URL}\" invincible db upgrade && uvicorn invincible.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips '*'"]
+# Bind $PORT when the platform injects one (Render defaults to 10000) and
+# fall back to 8000 for local `docker run`. `exec` makes uvicorn PID 1 so
+# SIGTERM reaches it and in-flight streams drain; `&&` keeps a failed
+# migration from starting the server.
+CMD ["sh", "-c", "INVINCIBLE_DB_URL=\"${INVINCIBLE_MIGRATE_DB_URL:-$INVINCIBLE_DB_URL}\" invincible db upgrade && exec uvicorn invincible.main:app --host 0.0.0.0 --port \"${PORT:-8000}\" --proxy-headers --forwarded-allow-ips '*'"]
