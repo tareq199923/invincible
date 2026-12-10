@@ -1307,8 +1307,9 @@
    and fast-forwarded into local `main` (`367538d`; 42 focused tests
    green on `main`; goldens 15/15 with fixtures untouched; full suite
    2343 passed / 11 skipped / 1 deselected; ruff clean; clean-state 5/5).
-   Local `main` is in sync with `origin/main` at `4e85f59` (F42 + docs
-   push; `Tests` workflow green).
+   Local `main` is in sync with `origin/main` (F42 landed via
+   `ca7ddef`→`4e85f59`; `Tests` green on `4e85f59`; the F30 drop + notes
+   follow-up is `046f6e2`).
    The labelled eval ablation (`INVINCIBLE_RULE_*=0` vs unset, one rule
    at a time) is still blocked: no eval credentials in the environment
    and no server on `:8000`.
