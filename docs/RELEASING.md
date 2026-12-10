@@ -230,6 +230,24 @@ the repo (`invincible --version` → 0.6.3, `status --help`,
 `connect --help`, and `import invincible.main` all work). Hosted
 production `/health` reports 0.6.3.
 
+**0.6.4 shipped 2026-12-10:** patch bump carrying F41 (shared
+per-call execution core in the live agent loop — a behavior-preserving
+extraction; goldens unchanged) and F42 (opt-in unattended `auto`
+background tasks: `INVINCIBLE_BACKGROUND_AUTO=1` plus a literal
+`acknowledge_auto: true` on every start and Retry; auto skips the
+approval pause but validates through the same denylists and executes
+mutations only through `execute_staged(require_executor=True)` on the
+paired agent, never the server host; audit rows stay metadata-only).
+The release also drops F30 (semantic/vector retrieval) from the
+backlog — retrieval stays lexical, with no pgvector or embeddings
+backend planned. No schema or migration change (`db upgrade` not
+required), and the wheel smoke test's expected surface is unchanged.
+Published from tag `v0.6.4` via the trusted-publisher dispatch (run
+`48548274939`); build and wheel smoke test green, then verified by
+installing from PyPI into a scratch venv outside the repo
+(`invincible --version` → 0.6.4, `status --help`, `connect --help`,
+and `import invincible.main` all work).
+
 Everything from here is immutable: `0.3.0` can never be replaced or
 re-uploaded, only yanked and superseded. Bump `invincible/__init__.py` to
 the next unused number before tagging the next release.

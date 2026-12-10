@@ -5,13 +5,13 @@
 
 ## Current State
 
-- 0.6.4 release prepared 2026-12-10: version bump in
-  `invincible/__init__.py` committed as `00dc20f`, tag `v0.6.4` pushed.
-  The Release workflow built sdist + wheel (twine check + the packaging
-  smoke test green, artifacts uploaded); **PyPI publish is pending** the
-  manual `publish=true` dispatch against the tag. This release carries
-  F41 (shared execution core) and F42 (opt-in background auto), plus the
-  F30 drop and docs.
+- 0.6.4 released 2026-12-10: version bump `00dc20f`, tag `v0.6.4`,
+  Release workflow run `48548274939` (build + PyPI publish green).
+  PyPI carries 0.6.4; scratch-venv verification passed (`--version`,
+  `status --help`, `connect --help`, `import invincible.main`). Hosted
+  production `/health` verification is pending the platform redeploy.
+  This release carries F41 (shared execution core) and F42 (opt-in
+  background auto), plus the F30 drop and docs.
 - F42 (background tasks: opt-in unattended auto mode) is committed as
   `ca7ddef`, pushed to `origin/main` as `4e85f59` (with the PROGRESS
   docs commit), and the `Tests` workflow is green on `4e85f59`. Auto is
@@ -1301,7 +1301,12 @@
 
 ## Next Steps
 
-0. 0.6.3 shipped 2026-11-24 (tag `v0.6.3`, release commit `08e14d4`),
+0. 0.6.4 shipped 2026-12-10 (tag `v0.6.4`, release commit `00dc20f`,
+   Release run `48548274939`): PyPI install verified in a scratch venv
+   (`--version` → 0.6.4, `status --help`, `connect --help`, `import
+   invincible.main`). It carries F41 and F42; hosted production
+   `/health` verification waits on the platform redeploy.
+   0.6.3 shipped 2026-11-24 (tag `v0.6.3`, release commit `08e14d4`),
    carrying F35 Step 4 (mutating tools + durable approvals). PyPI
    install and hosted production `/health` both report 0.6.3. F36 docs
    accuracy is committed/pushed. F37 Step 5 (restart-safe task records,
@@ -1314,9 +1319,8 @@
    and fast-forwarded into local `main` (`367538d`; 42 focused tests
    green on `main`; goldens 15/15 with fixtures untouched; full suite
    2343 passed / 11 skipped / 1 deselected; ruff clean; clean-state 5/5).
-   Local `main` is in sync with `origin/main` at `00dc20f` (F42, the F30
-   drop, and the 0.6.4 version bump; tag `v0.6.4` pushed; Release build
-   green).
+   Local `main` is in sync with `origin/main` (0.6.4 released from
+   `00dc20f`; tag `v0.6.4`; Release run green and PyPI published).
    The labelled eval ablation (`INVINCIBLE_RULE_*=0` vs unset, one rule
    at a time) is still blocked: no eval credentials in the environment
    and no server on `:8000`.
